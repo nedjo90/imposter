@@ -108,11 +108,26 @@ export default class CodeEditor extends Control {
     });
   }
 
+  /**
+   * Prepare the value for display: pretty-print JSON (the spec is stored
+   * minified), and pick the matching syntax for the editor. Other formats
+   * (YAML, …) are shown as-is. Editing/parsing downstream is unaffected.
+   */
+  private prepared(): { value: string; language: string } {
+    const raw = this.getValue();
+    try {
+      return { value: JSON.stringify(JSON.parse(raw), null, 2), language: "json" };
+    } catch {
+      return { value: raw, language: this.getLanguage() === "json" ? "yaml" : this.getLanguage() };
+    }
+  }
+
   private mountMonaco(monaco: IMonaco, container: HTMLElement): void {
     this.editor?.dispose();
+    const { value, language } = this.prepared();
     this.editor = monaco.editor.create(container, {
-      value: this.getValue(),
-      language: this.getLanguage(),
+      value,
+      language,
       readOnly: !this.getEditable(),
       automaticLayout: true,
       minimap: { enabled: false },
@@ -128,7 +143,7 @@ export default class CodeEditor extends Control {
 
   private mountFallback(container: HTMLElement): void {
     const textarea = document.createElement("textarea");
-    textarea.value = this.getValue();
+    textarea.value = this.prepared().value;
     textarea.readOnly = !this.getEditable();
     textarea.style.width = "100%";
     textarea.style.height = "100%";
