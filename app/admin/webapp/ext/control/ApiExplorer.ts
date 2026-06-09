@@ -4,73 +4,62 @@ import type RenderManager from "sap/ui/core/RenderManager";
 /**
  * Fiori Elements extension — a UI5 custom control (TypeScript) that renders an
  * OpenAPI/Swagger document with the official **Swagger UI** library
- * (`swagger-ui-dist`, loaded from CDN), so the detail page doubles as an API
- * client (interactive "Try it out"). Degrades gracefully when offline or when
- * there is no spec.
+ * (`swagger-ui-dist` from CDN), so the detail page doubles as an API client.
+ *
+ * Swagger UI ships as a UMD bundle: loaded directly into the UI5 page it would
+ * register against UI5's AMD loader instead of the global, so we render it
+ * inside an isolated <iframe>. The iframe also parses the spec as JSON *or*
+ * YAML (js-yaml), covering every OpenAPI/Swagger serialisation.
  */
 
-const SWAGGER_JS = "https://unpkg.com/swagger-ui-dist@5.17.14/swagger-ui-bundle.js";
-const SWAGGER_CSS = "https://unpkg.com/swagger-ui-dist@5.17.14/swagger-ui.css";
-const YAML_JS = "https://unpkg.com/js-yaml@4.1.0/dist/js-yaml.min.js";
+const SWAGGER_JS = "https://unpkg.com/swagger-ui-dist@5/swagger-ui-bundle.js";
+const SWAGGER_CSS = "https://unpkg.com/swagger-ui-dist@5/swagger-ui.css";
+const YAML_JS = "https://unpkg.com/js-yaml@4/dist/js-yaml.min.js";
 
-interface SwaggerUIBundleStatics {
-  (options: Record<string, unknown>): void;
-  presets: { apis: unknown };
-}
-
-interface BrowserGlobals {
-  SwaggerUIBundle?: SwaggerUIBundleStatics;
-  jsyaml?: { load: (input: string) => unknown };
-}
-
-function browser(): BrowserGlobals {
-  return window as unknown as BrowserGlobals;
-}
-
-let loader: Promise<boolean> | undefined;
-
-function loadScript(src: string): Promise<void> {
-  return new Promise((resolve) => {
-    const script = document.createElement("script");
-    script.src = src;
-    script.onload = () => resolve();
-    script.onerror = () => resolve();
-    document.head.appendChild(script);
-  });
-}
-
-function ensureSwagger(): Promise<boolean> {
-  if (loader) return loader;
-  loader = new Promise<boolean>((resolve) => {
-    if (!document.querySelector("link[data-imposter-swagger]")) {
-      const link = document.createElement("link");
-      link.rel = "stylesheet";
-      link.href = SWAGGER_CSS;
-      link.setAttribute("data-imposter-swagger", "1");
-      document.head.appendChild(link);
-    }
-    const pending: Promise<void>[] = [];
-    if (!browser().SwaggerUIBundle) pending.push(loadScript(SWAGGER_JS));
-    if (!browser().jsyaml) pending.push(loadScript(YAML_JS));
-    void Promise.all(pending).then(() => resolve(Boolean(browser().SwaggerUIBundle)));
-  });
-  return loader;
-}
-
-function parseSpec(spec: string): unknown {
-  try {
-    return JSON.parse(spec);
-  } catch {
-    const yaml = browser().jsyaml;
-    if (yaml) {
+function buildDocument(spec: string): string {
+  return `<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="stylesheet" href="${SWAGGER_CSS}">
+  <style>html,body{margin:0;padding:0;background:#fff} .imp-msg{font-family:sans-serif;padding:1rem;color:#555}</style>
+</head>
+<body>
+  <div id="swagger-ui"><p class="imp-msg">Loading API reference…</p></div>
+  <script src="${YAML_JS}"></script>
+  <script src="${SWAGGER_JS}"></script>
+  <script>
+    (function () {
+      var raw = ${JSON.stringify(spec)};
+      var doc;
       try {
-        return yaml.load(spec);
-      } catch {
-        return null;
+        doc = JSON.parse(raw);
+      } catch (jsonErr) {
+        try {
+          doc = window.jsyaml.load(raw);
+        } catch (yamlErr) {
+          document.getElementById("swagger-ui").innerHTML =
+            '<p class="imp-msg">The stored document is not valid JSON or YAML.</p>';
+          return;
+        }
       }
-    }
-    return null;
-  }
+      if (!window.SwaggerUIBundle) {
+        document.getElementById("swagger-ui").innerHTML =
+          '<p class="imp-msg">Swagger UI could not be loaded (offline?).</p>';
+        return;
+      }
+      window.ui = window.SwaggerUIBundle({
+        spec: doc,
+        dom_id: "#swagger-ui",
+        deepLinking: false,
+        tryItOutEnabled: true,
+        presets: [window.SwaggerUIBundle.presets.apis]
+      });
+    })();
+  </script>
+</body>
+</html>`;
 }
 
 /**
@@ -90,8 +79,6 @@ export default class ApiExplorer extends Control {
       rm.openStart("div", control);
       rm.style("width", "100%");
       rm.style("height", control.getHeight());
-      rm.style("overflow", "auto");
-      rm.style("background", "white");
       rm.class("imposterApiExplorer");
       rm.openEnd();
       rm.close("div");
@@ -101,33 +88,20 @@ export default class ApiExplorer extends Control {
   onAfterRendering(): void {
     const dom = this.getDomRef() as HTMLElement | null;
     if (!dom) return;
+    dom.innerHTML = "";
     const spec = this.getSpec();
     if (!spec) {
-      dom.innerHTML = '<p class="sapUiMediumMargin">No OpenAPI document stored for this service.</p>';
+      dom.innerHTML =
+        '<p class="sapUiMediumMargin">No OpenAPI document stored for this service.</p>';
       return;
     }
-    void ensureSwagger().then((ok) => {
-      const el = this.getDomRef() as HTMLElement | null;
-      if (!el) return;
-      el.innerHTML = "";
-      if (!ok) {
-        el.innerHTML = '<p class="sapUiMediumMargin">Swagger UI could not be loaded (offline?).</p>';
-        return;
-      }
-      const parsed = parseSpec(spec);
-      if (!parsed) {
-        el.innerHTML = '<p class="sapUiMediumMargin">The stored document is not a valid OpenAPI spec.</p>';
-        return;
-      }
-      const SwaggerUIBundle = browser().SwaggerUIBundle as SwaggerUIBundleStatics;
-      SwaggerUIBundle({
-        spec: parsed,
-        domNode: el,
-        deepLinking: false,
-        tryItOutEnabled: true,
-        presets: [SwaggerUIBundle.presets.apis],
-      });
-    });
+    const iframe = document.createElement("iframe");
+    iframe.style.width = "100%";
+    iframe.style.height = "100%";
+    iframe.style.border = "0";
+    iframe.title = "API reference";
+    iframe.srcdoc = buildDocument(spec);
+    dom.appendChild(iframe);
   }
 
   getSpec(): string {

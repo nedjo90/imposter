@@ -225,6 +225,29 @@ describe('AdminService', () => {
     expect(service.protocol).to.equal('odata');
   });
 
+  it('importSpec accepts a YAML OpenAPI document (not just JSON)', async () => {
+    const yaml = [
+      'openapi: 3.0.0',
+      'info:',
+      '  title: YAML API',
+      '  version: 1.0.0',
+      'paths:',
+      '  /ping:',
+      '    get:',
+      '      operationId: ping',
+      '      responses:',
+      "        '200':",
+      '          content:',
+      '            application/json:',
+      '              example:',
+      '                ok: true',
+    ].join('\n');
+    const result = (await POST('/admin/importSpec', { name: 'YAML API', content: yaml })).data as {
+      imported: number;
+    };
+    expect(result.imported).to.equal(1);
+  });
+
   it('applySpec re-derives endpoints + responses from an edited spec', async () => {
     const spec1 = JSON.stringify({
       openapi: '3.0.0',
