@@ -118,6 +118,7 @@ function buildOperation(
   method: HttpVerb,
   path: string,
   op: Operation,
+  defaultProduces: string[],
 ): { endpoint: NormalizedEndpoint; resource: ImposterResource; file: ResponseFile } | { skip: SkippedOperation } {
   const responses = op.responses ?? {};
   const status = pickStatus(responses);
@@ -127,9 +128,22 @@ function buildOperation(
 
   const response = responses[status];
   const statusCode = status === 'default' ? 200 : Number(status);
-  const contentType = pickContentType(response.content) ?? 'application/json';
-  const media = response.content?.[contentType];
-  const body = serialiseBody(media ? resolveBody(media) : '', contentType);
+
+  let contentType: string;
+  let body: string;
+  if (response.content) {
+    // OpenAPI 3.x — media types under `content`.
+    contentType = pickContentType(response.content) ?? 'application/json';
+    const media = response.content[contentType];
+    body = serialiseBody(media ? resolveBody(media) : '', contentType);
+  } else if (response.schema) {
+    // Swagger 2.0 — `schema` directly on the response, content type from `produces`.
+    contentType = (op.produces ?? defaultProduces)[0] ?? 'application/json';
+    body = serialiseBody(exampleFromSchema(response.schema), contentType);
+  } else {
+    contentType = (op.produces ?? defaultProduces)[0] ?? 'application/json';
+    body = '';
+  }
 
   const operationId = op.operationId ?? deriveOperationId(method, path);
   const summary = op.summary ?? '';
@@ -167,13 +181,14 @@ export function openapiToImposter(spec: OpenApiSpec, opts: TransformOptions): Tr
   const endpoints: NormalizedEndpoint[] = [];
   const skipped: SkippedOperation[] = [];
   let total = 0;
+  const defaultProduces = spec.produces ?? ['application/json'];
 
   for (const [path, item] of Object.entries(spec.paths ?? {})) {
     for (const verb of VERBS) {
       const op = item[verb];
       if (!op) continue;
       total += 1;
-      const built = buildOperation(verb, path, op);
+      const built = buildOperation(verb, path, op, defaultProduces);
       if ('skip' in built) {
         skipped.push(built.skip);
         continue;

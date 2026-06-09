@@ -116,3 +116,41 @@ test('maps persisted model rows to an Imposter config', () => {
   assert.equal(config.resources[0].response.file, 'responses/getThing-200.json');
   assert.equal(files[0].content, '{"a":1}');
 });
+
+test('handles Swagger 2.0 responses (schema directly, content type from produces)', () => {
+  const spec: OpenApiSpec = {
+    swagger: '2.0',
+    produces: ['application/json'],
+    paths: {
+      '/items': {
+        get: {
+          operationId: 'listItems',
+          responses: {
+            '200': {
+              description: 'ok',
+              schema: {
+                type: 'array',
+                items: { type: 'object', properties: { id: { type: 'integer' } } },
+              },
+            },
+          },
+        },
+        post: {
+          operationId: 'createItem',
+          produces: ['application/xml'],
+          responses: { '201': { description: 'created', schema: { type: 'string' } } },
+        },
+      },
+    },
+  };
+  const r = openapiToImposter(spec, { basePath: '/m/sw' });
+
+  assert.equal(r.report.imported, 2);
+  const get = r.config.resources.find((res) => res.method === 'GET');
+  assert.equal(get?.response.headers?.['Content-Type'], 'application/json');
+  assert.deepEqual(JSON.parse(r.files.find((f) => f.path.includes('listItems'))!.content), [{ id: 0 }]);
+
+  // per-operation produces wins
+  const post = r.config.resources.find((res) => res.method === 'POST');
+  assert.equal(post?.response.headers?.['Content-Type'], 'application/xml');
+});

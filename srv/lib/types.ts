@@ -13,6 +13,8 @@ export interface OpenApiSpec {
   openapi?: string;
   swagger?: string;
   info?: { title?: string; version?: string };
+  /** Swagger 2.0 global default response content types. */
+  produces?: string[];
   paths?: Record<string, PathItem>;
 }
 
@@ -21,12 +23,17 @@ export type PathItem = Partial<Record<HttpVerb, Operation>>;
 export interface Operation {
   operationId?: string;
   summary?: string;
+  /** Swagger 2.0 per-operation response content types. */
+  produces?: string[];
   responses?: Record<string, ResponseObject>;
 }
 
 export interface ResponseObject {
   description?: string;
+  /** OpenAPI 3.x media types. */
   content?: Record<string, MediaTypeObject>;
+  /** Swagger 2.0 response schema (no `content` wrapper). */
+  schema?: SchemaObject;
 }
 
 export interface MediaTypeObject {
