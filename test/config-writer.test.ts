@@ -65,3 +65,23 @@ test('debounce collapses a burst into a single trailing call', async () => {
   await new Promise((r) => setTimeout(r, 50));
   assert.equal(calls, 1);
 });
+
+test('regenerateConfigDir isolates a failing service and writes the rest', async () => {
+  const root = await mkdtemp(join(tmpdir(), 'imp-'));
+  // A NUL byte in the slug makes the directory write fail for just this service.
+  const badSlug = `bad${String.fromCharCode(0)}slug`;
+  const bad: ServiceConfigInput = {
+    slug: badSlug,
+    config: { plugin: 'rest', basePath: '/m/bad', resources: [] },
+    files: [],
+  };
+
+  const res = await regenerateConfigDir(root, [svc('good-a'), bad, svc('good-b')]);
+  assert.deepEqual(res.written.sort(), ['good-a', 'good-b']);
+  assert.equal(res.failed.length, 1);
+  assert.equal(res.failed[0].slug, badSlug);
+
+  // the two good services are still written
+  await readFile(join(root, 'good-a', 'good-a-config.yaml'), 'utf8');
+  await readFile(join(root, 'good-b', 'good-b-config.yaml'), 'utf8');
+});

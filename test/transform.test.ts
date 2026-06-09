@@ -154,3 +154,31 @@ test('handles Swagger 2.0 responses (schema directly, content type from produces
   const post = r.config.resources.find((res) => res.method === 'POST');
   assert.equal(post?.response.headers?.['Content-Type'], 'application/xml');
 });
+
+test('falls back to the default response when no 2xx is present', () => {
+  const spec: OpenApiSpec = {
+    openapi: '3.0.0',
+    paths: {
+      '/e': {
+        get: {
+          responses: {
+            '500': { description: 'err' },
+            default: { content: { 'application/json': { example: { fallback: true } } } },
+          },
+        },
+      },
+    },
+  };
+  const r = openapiToImposter(spec, { basePath: '/m/e' });
+  assert.equal(r.config.resources[0].response.statusCode, 200); // 'default' → 200
+  assert.deepEqual(JSON.parse(r.files[0].content), { fallback: true });
+});
+
+test('model-to-imposter handles an endpoint with no responses', () => {
+  const { config, files } = buildConfigFromModel('/m/x', [
+    { method: 'GET', path: '/x', operationId: 'getX' },
+  ]);
+  assert.equal(config.resources[0].response.statusCode, 200);
+  assert.equal(config.resources[0].response.headers?.['Content-Type'], 'application/json');
+  assert.equal(files[0].content, '');
+});
