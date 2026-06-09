@@ -163,20 +163,12 @@
               "content": {
                 "body": {
                   "sections": {
-                    "OpenApiSourceSection": {
-                      "template": "imposter.lab.admin.ext.fragment.OpenApiSource",
-                      "title": "OpenAPI source",
+                    "ApiSection": {
+                      "template": "imposter.lab.admin.ext.fragment.ApiSection",
+                      "title": "API — source & Swagger",
                       "position": {
                         "placement": "After",
                         "anchor": "Endpoints"
-                      }
-                    },
-                    "ApiExplorerSection": {
-                      "template": "imposter.lab.admin.ext.fragment.ApiExplorer",
-                      "title": "API reference (Swagger)",
-                      "position": {
-                        "placement": "After",
-                        "anchor": "OpenApiSourceSection"
                       }
                     }
                   }

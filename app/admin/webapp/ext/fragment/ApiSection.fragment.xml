@@ -1,0 +1,31 @@
+<core:FragmentDefinition
+    xmlns:core="sap.ui.core"
+    xmlns="sap.m"
+    xmlns:l="sap.ui.layout"
+    xmlns:editor="imposter.lab.admin.ext.control">
+    <VBox core:require="{ ApiSection: 'imposter/lab/admin/ext/fragment/ApiSection' }" width="100%">
+        <OverflowToolbar>
+            <SegmentedButton selectedKey="both" selectionChange="ApiSection.onModeChange">
+                <items>
+                    <SegmentedButtonItem key="source" text="OpenAPI source" icon="sap-icon://syntax"/>
+                    <SegmentedButtonItem key="both" text="Split" icon="sap-icon://window"/>
+                    <SegmentedButtonItem key="swagger" text="Swagger" icon="sap-icon://documents"/>
+                </items>
+            </SegmentedButton>
+            <ToolbarSpacer/>
+            <Button text="Apply changes" type="Emphasized" icon="sap-icon://accept" press="ApiSection.onApplySpec"/>
+        </OverflowToolbar>
+        <l:Splitter orientation="Horizontal" height="720px" width="100%">
+            <editor:CodeEditor value="{spec}" editable="true" language="json" height="100%">
+                <editor:layoutData>
+                    <l:SplitterLayoutData size="55%"/>
+                </editor:layoutData>
+            </editor:CodeEditor>
+            <editor:ApiExplorer spec="{spec}" height="100%">
+                <editor:layoutData>
+                    <l:SplitterLayoutData size="45%"/>
+                </editor:layoutData>
+            </editor:ApiExplorer>
+        </l:Splitter>
+    </VBox>
+</core:FragmentDefinition>
