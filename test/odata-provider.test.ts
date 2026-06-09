@@ -1,0 +1,90 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import cds from '@sap/cds';
+import { importEdmx, entitiesOf } from '../srv/lib/edmx.js';
+import { createMockStore, synthesizeRows } from '../srv/lib/odata-mock.js';
+
+const { SELECT } = cds.ql;
+
+const EDMX = `<?xml version="1.0" encoding="utf-8"?>
+<edmx:Edmx Version="4.0" xmlns:edmx="http://docs.oasis-open.org/odata/ns/edmx">
+  <edmx:DataServices>
+    <Schema Namespace="my.demo" xmlns="http://docs.oasis-open.org/odata/ns/edm">
+      <EntityType Name="Product">
+        <Key><PropertyRef Name="ID"/></Key>
+        <Property Name="ID" Type="Edm.Int32" Nullable="false"/>
+        <Property Name="name" Type="Edm.String" MaxLength="100"/>
+        <Property Name="price" Type="Edm.Decimal"/>
+        <Property Name="inStock" Type="Edm.Boolean"/>
+      </EntityType>
+      <EntityContainer Name="Container">
+        <EntitySet Name="Products" EntityType="my.demo.Product"/>
+      </EntityContainer>
+    </Schema>
+  </edmx:DataServices>
+</edmx:Edmx>`;
+
+function productEntity(entities: string[]): string {
+  const e = entities.find((x) => x.endsWith('.Products'));
+  assert.ok(e, 'Products entity should be present');
+  return e;
+}
+
+test('importEdmx converts EDMX to a deployable CSN (external/skip stripped)', async () => {
+  const csn = await importEdmx(EDMX, 'demo');
+  const entity = productEntity(entitiesOf(csn));
+  const def = csn.definitions[entity];
+  assert.equal(def['@cds.external'], undefined);
+  assert.equal(def['@cds.persistence.skip'], undefined);
+  assert.ok(def.elements && 'price' in def.elements);
+});
+
+test('synthesizeRows is deterministic and type-aware', () => {
+  const rows = synthesizeRows(
+    {
+      ID: { key: true, type: 'cds.Integer' },
+      name: { type: 'cds.String' },
+      price: { type: 'cds.Decimal' },
+      inStock: { type: 'cds.Boolean' },
+    },
+    3,
+  );
+  assert.equal(rows.length, 3);
+  assert.deepEqual(
+    rows.map((r) => r.ID),
+    [1, 2, 3],
+  );
+  assert.deepEqual(
+    rows.map((r) => r.price),
+    [10, 20, 30],
+  );
+  assert.deepEqual(
+    rows.map((r) => r.inStock),
+    [true, false, true],
+  );
+});
+
+test('the generic provider serves $filter/$top/$skip/$orderby/key for real', async () => {
+  const csn = await importEdmx(EDMX, 'demo');
+  const { db, entities } = await createMockStore(csn, 5);
+  const entity = productEntity(entities);
+
+  // $filter: price in {10,20,30,40,50}; > 20 → 30,40,50
+  const filtered = (await db.run(SELECT.from(entity).where({ price: { '>': 20 } }))) as unknown[];
+  assert.equal(filtered.length, 3);
+
+  // $top=2&$skip=1
+  const page = (await db.run(SELECT.from(entity).limit(2, 1))) as unknown[];
+  assert.equal(page.length, 2);
+
+  // $orderby name asc → really sorted
+  const ordered = (await db.run(
+    SELECT.from(entity).columns('name').orderBy('name asc'),
+  )) as Array<{ name: string }>;
+  const names = ordered.map((r) => r.name);
+  assert.deepEqual(names, [...names].sort());
+
+  // key access
+  const byKey = (await db.run(SELECT.one.from(entity).where({ ID: 3 }))) as { ID: number };
+  assert.equal(byKey.ID, 3);
+});
