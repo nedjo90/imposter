@@ -68,7 +68,9 @@ export default class CodeEditor extends Control {
     properties: {
       value: { type: "string", defaultValue: "" },
       language: { type: "string", defaultValue: "json" },
-      height: { type: "sap.ui.core.CSSSize", defaultValue: "320px" },
+      // Plain string (not sap.ui.core.CSSSize): CSSSize rejects viewport units
+      // like "100vh", which the browser understands perfectly on the inline style.
+      height: { type: "string", defaultValue: "320px" },
       editable: { type: "boolean", defaultValue: true },
     },
     events: {

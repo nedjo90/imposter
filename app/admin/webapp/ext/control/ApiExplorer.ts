@@ -75,7 +75,9 @@ export default class ApiExplorer extends Control {
   static readonly metadata = {
     properties: {
       spec: { type: "string", defaultValue: "" },
-      height: { type: "sap.ui.core.CSSSize", defaultValue: "700px" },
+      // Plain string (not sap.ui.core.CSSSize): CSSSize rejects viewport units
+      // like "100vh", which the browser understands perfectly on the inline style.
+      height: { type: "string", defaultValue: "700px" },
     },
   };
 
