@@ -34,6 +34,13 @@ interface ServiceRow {
   name: string;
   basePath?: string | null;
   apiKey?: string | null;
+  status?: string | null;
+  statusCriticality?: number;
+}
+
+/** Map a service status to its UI criticality (1 red / 2 yellow / 3 green). */
+function statusCriticalityOf(status: string | null | undefined): number {
+  return status === 'live' ? 3 : status === 'error' ? 1 : 2;
 }
 
 interface ResponseData {
@@ -242,7 +249,9 @@ export default class AdminService extends cds.ApplicationService {
       note: `generated (${endpoints.length} endpoints)`,
     });
 
-    return (await SELECT.one.from(Services, ID)) as ServiceRow;
+    const out = (await SELECT.one.from(Services, ID)) as ServiceRow;
+    if (out) out.statusCriticality = statusCriticalityOf(out.status);
+    return out;
   }
 
   /** Write the generated config to the config-dir and mark the service live. */
@@ -259,7 +268,9 @@ export default class AdminService extends cds.ApplicationService {
     await writeServiceConfig(CONFIG_ROOT, { slug, config, files });
     await UPDATE.entity(Services, ID).with({ status: 'live' });
 
-    return (await SELECT.one.from(Services, ID)) as ServiceRow;
+    const out = (await SELECT.one.from(Services, ID)) as ServiceRow;
+    if (out) out.statusCriticality = statusCriticalityOf(out.status);
+    return out;
   }
 
   /** Re-apply an edited OpenAPI spec: persist it and re-derive endpoints/responses. */
@@ -292,7 +303,9 @@ export default class AdminService extends cds.ApplicationService {
 
     // Deep update replaces the composition: deletes old endpoints/responses, inserts new.
     await UPDATE.entity(Services, ID).with({ spec, source: 'openapi', endpoints });
-    return (await SELECT.one.from(Services, ID)) as ServiceRow;
+    const out = (await SELECT.one.from(Services, ID)) as ServiceRow;
+    if (out) out.statusCriticality = statusCriticalityOf(out.status);
+    return out;
   }
 
   /** Deep-copy a project (with services → endpoints → responses) under a new slug. */

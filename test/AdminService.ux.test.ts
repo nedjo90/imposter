@@ -108,6 +108,18 @@ describe('AdminService — UX features (U28 actions, U04 counts, U05/U22 critica
     expect(s2.currentRevision).to.equal(1);
   });
 
+  it('U25: deploy result carries status=live AND statusCriticality=3 (green, no refresh)', async () => {
+    const t = await seedTree('GoLive');
+    await POST(`/admin/Services(${t.service})/AdminService.generateConfig`, {});
+    const deployed = (await POST(`/admin/Services(${t.service})/AdminService.deploy`, {})).data as {
+      status: string;
+      statusCriticality: number;
+    };
+    expect(deployed.status).to.equal('live');
+    // the action RESULT must already be green, so FE flips the row without a refresh
+    expect(deployed.statusCriticality).to.equal(3);
+  });
+
   it('U05/U22: Responses expose statusCriticality and delayCriticality virtuals', async () => {
     const t = await seedTree('Crit');
     // FE co-selects the source fields (statusCode/delayMs/fail) with the
