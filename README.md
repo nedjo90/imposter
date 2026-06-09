@@ -6,6 +6,16 @@ annotation-driven). It manages mock **Projects → Services → Endpoints →
 Responses**, generates a canonical **Imposter** configuration from them, and
 snapshots it as versions.
 
+Key capabilities (all tested):
+
+- **REST/SOAP mocks** from an OpenAPI 3.x / Swagger 2.0 spec — `importOpenApi`
+  turns a spec into a project + service + endpoints + responses, then
+  `generateConfig` / `deploy` produce and write the canonical Imposter config.
+- **OData mocks** from an uploaded EDMX — `importEdmx` converts EDMX → CSN at
+  ingestion and persists it; the **generic provider** (`srv/lib/odata-mock.ts`)
+  deploys that CSN into a transient store seeded with synthetic data, so CAP
+  serves `$filter/$top/$skip/$orderby/key` **for real** (de-risks design R1).
+
 > Design rationale lives in the repo root: `../SAAS-CAP-DESIGN.md` (§3.5 front
 > doctrine) and `../INVENTAIRE-IMPOSTER.md`.
 
@@ -86,14 +96,18 @@ actions (`app/admin/webapp/test/integration/FirstJourney.js`).
 ```
 db/schema.cds                Projects / Services / Endpoints / Responses / ConfigVersions
 db/data/*.csv                seed data
-srv/admin-service.cds        AdminService (OData V4) + bound actions
-srv/admin-service.ts         handlers: slug derivation, generateConfig, deploy, fork
+srv/admin-service.cds        AdminService (OData V4) + actions
+srv/admin-service.ts         handlers: slug, generateConfig, deploy, fork,
+                             importOpenApi (REST), importEdmx (OData)
 srv/lib/                     pure, golden-tested core:
-  openapi-to-imposter.ts       OpenAPI spec → Imposter config (+ partial-success report)
+  openapi-to-imposter.ts       OpenAPI 3.x / Swagger 2.0 → Imposter config (+ report)
   model-to-imposter.ts         DB model  → Imposter config
   imposter-yaml.ts             YAML (de)serialisation
   config-writer.ts             atomic config-dir writer + debounce + boot regeneration
   supervisor.ts                Imposter child-process supervisor (injectable spawn)
+  edmx.ts                      EDMX → deployable CSN (cds.import + strip external/skip)
+  odata-mock.ts                generic OData provider: CSN → in-memory store + synthetic
+                               data; CAP serves $filter/$top/$skip/$orderby/key for real
 app/annotations.cds          @UI annotations driving the Fiori Elements UI
 app/admin/                   generated Fiori Elements app (TypeScript)
   webapp/ext/control/CodeEditor.ts        Monaco-based custom control (graceful textarea fallback)

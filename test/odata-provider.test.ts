@@ -88,3 +88,14 @@ test('the generic provider serves $filter/$top/$skip/$orderby/key for real', asy
   const byKey = (await db.run(SELECT.one.from(entity).where({ ID: 3 }))) as { ID: number };
   assert.equal(byKey.ID, 3);
 });
+
+test('a persisted (JSON-stringified) CSN round-trips through the provider', async () => {
+  // mirrors importEdmx → Services.csn (stringified) → generic provider at serve time
+  const csn = await importEdmx(EDMX, 'demo');
+  const reloaded = JSON.parse(JSON.stringify(csn)) as typeof csn;
+
+  const { db, entities } = await createMockStore(reloaded, 4);
+  const entity = productEntity(entities);
+  const all = (await db.run(SELECT.from(entity))) as unknown[];
+  assert.equal(all.length, 4);
+});
