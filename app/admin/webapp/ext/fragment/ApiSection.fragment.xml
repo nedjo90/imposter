@@ -3,9 +3,12 @@
     xmlns="sap.m"
     xmlns:l="sap.ui.layout"
     xmlns:editor="imposter.lab.admin.ext.control">
-    <VBox core:require="{ ApiSection: 'imposter/lab/admin/ext/fragment/ApiSection' }" width="100%">
+    <VBox width="100%">
         <OverflowToolbar>
-            <SegmentedButton selectedKey="both" selectionChange="ApiSection.onModeChange">
+            <SegmentedButton
+                core:require="{ ApiSection: 'imposter/lab/admin/ext/fragment/ApiSection' }"
+                selectedKey="both"
+                selectionChange="ApiSection.onModeChange">
                 <items>
                     <SegmentedButtonItem key="source" text="OpenAPI source" icon="sap-icon://syntax"/>
                     <SegmentedButtonItem key="both" text="Split" icon="sap-icon://window"/>
@@ -13,9 +16,14 @@
                 </items>
             </SegmentedButton>
             <ToolbarSpacer/>
-            <Button text="Apply changes" type="Emphasized" icon="sap-icon://accept" press="ApiSection.onApplySpec"/>
+            <Button
+                core:require="{ ApiSection: 'imposter/lab/admin/ext/fragment/ApiSection' }"
+                text="Apply changes"
+                type="Emphasized"
+                icon="sap-icon://accept"
+                press="ApiSection.onApplySpec"/>
         </OverflowToolbar>
-        <l:Splitter orientation="Horizontal" height="720px" width="100%">
+        <l:Splitter orientation="Horizontal" height="calc(100vh - 14rem)" width="100%">
             <editor:CodeEditor value="{spec}" editable="true" language="json" height="100%">
                 <editor:layoutData>
                     <l:SplitterLayoutData size="55%"/>
