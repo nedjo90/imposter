@@ -70,6 +70,15 @@ describe('AdminService — UX features (U28 actions, U04 counts, U05/U22 critica
     expect(variant.body as string).to.include('<soapenv:Fault>');
   });
 
+  it('U30: moveUp/moveDown shift a response matching priority', async () => {
+    const t = await seedTree('Prio');
+    const up = (await POST(`/admin/Responses(${t.response})/AdminService.moveUp`, {})).data as Row;
+    expect(up.priority).to.equal(-1);
+    await POST(`/admin/Responses(${t.response})/AdminService.moveDown`, {});
+    const r = (await POST(`/admin/Responses(${t.response})/AdminService.moveDown`, {})).data as Row;
+    expect(r.priority).to.equal(1);
+  });
+
   it('U28: toggleTemplate() flips isTemplate', async () => {
     const t = await seedTree('Tmpl');
     const r1 = (await POST(`/admin/Responses(${t.response})/AdminService.toggleTemplate`, {})).data as Row;

@@ -38,6 +38,10 @@ service AdminService @(path: '/admin', requires: 'authenticated-user') {
     action addErrorVariant(statusCode : Integer @Common.ValueListWithFixedValues) returns Responses;
     /** Flip the isTemplate flag. */
     action toggleTemplate() returns Responses;
+    /** Move this response earlier in the matching order. */
+    action moveUp()   returns Responses;
+    /** Move this response later in the matching order. */
+    action moveDown() returns Responses;
   };
 
   @readonly

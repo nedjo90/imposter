@@ -111,6 +111,8 @@ export default class AdminService extends cds.ApplicationService {
     this.on('duplicate', Responses, (req) => this.onDuplicate(req));
     this.on('addErrorVariant', Responses, (req) => this.onAddErrorVariant(req));
     this.on('toggleTemplate', Responses, (req) => this.onToggleTemplate(req));
+    this.on('moveUp', Responses, (req) => this.onMove(req, -1));
+    this.on('moveDown', Responses, (req) => this.onMove(req, +1));
 
     // U04/U05 — scope counts + criticality, computed after read (display-only).
     this.after('READ', Projects, (rows) => this.afterReadProjects(rows));
@@ -188,6 +190,16 @@ export default class AdminService extends cds.ApplicationService {
       matchRule: errorMatchRule(code),
     });
     return (await SELECT.one.from(Responses, newID)) as ResponseRow;
+  }
+
+  /** U30 — shift a response's matching priority (lower = matched first). */
+  private async onMove(req: cds.Request, delta: number): Promise<ResponseRow | undefined> {
+    const { Responses } = this.entities;
+    const ID = keyOf(req);
+    const src = (await SELECT.one.from(Responses, ID).columns('priority')) as { priority?: number } | null;
+    if (!src) return req.reject(404, `Response ${ID} not found`);
+    await UPDATE.entity(Responses, ID).with({ priority: (src.priority ?? 0) + delta });
+    return (await SELECT.one.from(Responses, ID)) as ResponseRow;
   }
 
   private async onToggleTemplate(req: cds.Request): Promise<ResponseRow | undefined> {

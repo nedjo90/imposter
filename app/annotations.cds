@@ -242,19 +242,21 @@ annotate AdminService.Responses with @(
       { Value: contentType, Label: 'Content-Type' },
       { Value: delayMs,     Label: 'Delay (ms)', Criticality: delayCriticality }, // U15
       { Value: isTemplate,  Label: 'Template' },
-      // U28 — contextual authoring actions.
+      // U28/U30 — contextual authoring actions.
       { $Type: 'UI.DataFieldForAction', Action: 'AdminService.duplicate',       Label: 'Duplicate' },
       { $Type: 'UI.DataFieldForAction', Action: 'AdminService.addErrorVariant', Label: 'Add error variant' },
-      { $Type: 'UI.DataFieldForAction', Action: 'AdminService.toggleTemplate',  Label: 'Toggle template' }
+      { $Type: 'UI.DataFieldForAction', Action: 'AdminService.toggleTemplate',  Label: 'Toggle template' },
+      { $Type: 'UI.DataFieldForAction', Action: 'AdminService.moveUp',          Label: 'Move up' },
+      { $Type: 'UI.DataFieldForAction', Action: 'AdminService.moveDown',        Label: 'Move down' }
     ],
     Identification: [
       { $Type: 'UI.DataFieldForAction', Action: 'AdminService.duplicate',       Label: 'Duplicate' },
       { $Type: 'UI.DataFieldForAction', Action: 'AdminService.addErrorVariant', Label: 'Add error variant' },
       { $Type: 'UI.DataFieldForAction', Action: 'AdminService.toggleTemplate',  Label: 'Toggle template' }
     ],
-    // U26/U27 — responses ordered by status code (2xx → 4xx → 5xx).
+    // U30/U26/U27 — responses ordered by matching priority then status code.
     PresentationVariant: {
-      SortOrder      : [ { Property: statusCode, Descending: false } ],
+      SortOrder      : [ { Property: priority, Descending: false }, { Property: statusCode, Descending: false } ],
       Visualizations : [ '@UI.LineItem' ]
     },
     // U22 — four semantic sections: Identity / Body / Matching / Chaos.
@@ -283,6 +285,7 @@ annotate AdminService.Responses with @(
   isTemplate  @title: 'Template';
   delayMs     @title: 'Delay (ms)';
   fail        @title: 'Failure mode' @Common.ValueListWithFixedValues;  // U01
+  priority    @title: 'Priority';                                       // U30
   matchRule   @title: 'Match rule'  @UI.MultiLineText;  // U22 — expose matchRule
 };
 

@@ -48,6 +48,7 @@ entity Responses : cuid {
   delayMs     : Integer default 0;
   fail        : FailMode;     // chaos: failure simulation
   matchRule   : LargeString;  // JSON rule: path/query/header/body matchers
+  priority    : Integer default 0;  // matching order (lower = tried first)
 }
 
 type FailMode : String enum { EmptyResponse; CloseConnection; }
