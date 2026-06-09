@@ -52,4 +52,10 @@ service AdminService @(path: '/admin', requires: 'authenticated-user') {
    * provider). `imported` carries the number of entities found.
    */
   action importEdmx(name : String, edmx : LargeString) returns ImportResult;
+
+  /**
+   * "Drop anything" entry point: sniff the content (OpenAPI/Swagger vs OData
+   * EDMX) and import accordingly.
+   */
+  action importSpec(name : String, content : LargeString) returns ImportResult;
 }

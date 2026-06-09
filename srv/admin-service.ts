@@ -8,6 +8,7 @@ import { openapiToImposter } from './lib/openapi-to-imposter.js';
 import { writeServiceConfig } from './lib/config-writer.js';
 import { importEdmx as edmxToCsn, entitiesOf } from './lib/edmx.js';
 import type { CsnLike } from './lib/edmx.js';
+import { detectSpecKind } from './lib/detect.js';
 
 const { SELECT, INSERT, UPDATE } = cds.ql;
 
@@ -67,6 +68,7 @@ export default class AdminService extends cds.ApplicationService {
     this.on('fork', Projects, (req) => this.onFork(req));
     this.on('importOpenApi', (req) => this.onImportOpenApi(req));
     this.on('importEdmx', (req) => this.onImportEdmx(req));
+    this.on('importSpec', (req) => this.onImportSpec(req));
 
     return super.init();
   }
@@ -267,6 +269,17 @@ export default class AdminService extends cds.ApplicationService {
       imported: result.report.imported,
       skipped: result.report.skipped.length,
     };
+  }
+
+  /** "Drop anything": detect the document kind and delegate to the right import. */
+  private async onImportSpec(req: cds.Request): Promise<ImportResult | undefined> {
+    const { name, content } = req.data as { name?: string; content?: string };
+    if (!name || !content) return req.reject(400, 'Both "name" and "content" are required');
+
+    const kind = detectSpecKind(content);
+    if (kind === 'edmx') return this.send('importEdmx', { name, edmx: content }) as Promise<ImportResult>;
+    if (kind === 'openapi') return this.send('importOpenApi', { name, spec: content }) as Promise<ImportResult>;
+    return req.reject(400, 'Unrecognised document — expected OpenAPI/Swagger or OData EDMX');
   }
 
   /**

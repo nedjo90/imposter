@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { EventEmitter } from 'node:events';
 import type { ChildProcess } from 'node:child_process';
-import { ImposterSupervisor } from '../srv/lib/supervisor.js';
+import { ImposterSupervisor, type SupervisorState } from '../srv/lib/supervisor.js';
 
 type FakeChild = EventEmitter & { kill: () => void; killed: boolean };
 
@@ -72,4 +72,19 @@ test('stop sends SIGTERM and prevents further restarts', () => {
   child.emit('exit', 0);
   assert.equal(sup.restarts, 0);
   assert.equal(sup.state, 'stopped');
+});
+
+test('reports state transitions through the onState callback', () => {
+  const states: SupervisorState[] = [];
+  const child = fakeChild();
+  const sup = new ImposterSupervisor({
+    command: 'imposter',
+    spawn: () => child as unknown as ChildProcess,
+    backoffMs: 0,
+    onState: (s) => states.push(s),
+  });
+  sup.start();
+  assert.deepEqual(states, ['starting', 'running']);
+  sup.stop();
+  assert.equal(states.at(-1), 'stopped');
 });

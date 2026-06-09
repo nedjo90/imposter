@@ -178,4 +178,44 @@ describe('AdminService', () => {
     expect(service.csn).to.be.a('string');
     expect(JSON.parse(service.csn).definitions).to.be.an('object');
   });
+
+  it('rejects an EDMX import with no entities', async () => {
+    const emptyEdmx =
+      '<edmx:Edmx Version="4.0" xmlns:edmx="http://docs.oasis-open.org/odata/ns/edmx">' +
+      '<edmx:DataServices/></edmx:Edmx>';
+    let rejected = false;
+    try {
+      await POST('/admin/importEdmx', { name: 'Empty', edmx: emptyEdmx });
+    } catch {
+      rejected = true;
+    }
+    expect(rejected).to.equal(true);
+  });
+
+  it('importSpec auto-detects the document kind and routes', async () => {
+    const openapi = JSON.stringify({
+      openapi: '3.0.0',
+      paths: {
+        '/x': {
+          get: { operationId: 'getX', responses: { '200': { content: { 'application/json': { example: {} } } } } },
+        },
+      },
+    });
+    const rest = (await POST('/admin/importSpec', { name: 'Sniffed REST', content: openapi })).data as {
+      imported: number;
+    };
+    expect(rest.imported).to.equal(1);
+
+    const edmx = `<edmx:Edmx Version="4.0" xmlns:edmx="http://docs.oasis-open.org/odata/ns/edmx">
+      <edmx:DataServices><Schema Namespace="s" xmlns="http://docs.oasis-open.org/odata/ns/edm">
+        <EntityType Name="Thing"><Key><PropertyRef Name="ID"/></Key>
+          <Property Name="ID" Type="Edm.Int32" Nullable="false"/></EntityType>
+        <EntityContainer Name="C"><EntitySet Name="Things" EntityType="s.Thing"/></EntityContainer>
+      </Schema></edmx:DataServices></edmx:Edmx>`;
+    const odata = (await POST('/admin/importSpec', { name: 'Sniffed OData', content: edmx })).data as {
+      serviceId: string;
+    };
+    const service = (await GET(`/admin/Services(${odata.serviceId})?$select=protocol`)).data;
+    expect(service.protocol).to.equal('odata');
+  });
 });
