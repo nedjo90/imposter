@@ -19,6 +19,7 @@ Tests : `test/AdminService.ux.test.ts`, `test/error-templates.test.ts`.
 | U02 | Colonne Modified | tri par récence, date ranges |
 | U12 | ConfigVersions immuable | — |
 | U37 | Indicateur « déployable ? » (ObjectStatus) | MessageStrip d'aide |
+| U06 | Mass actions (multi-select Generate/Deploy/Promote + bilan) | runtime à voir |
 | U20 | Deploy/generateConfig indisponibles si pas prêt (OperationAvailable) | — |
 | U17 | KPI header Object Page Projet (Services/Endpoints/Santé) | — |
 | U19 | KPI header Service (statut + déployable) | — |
