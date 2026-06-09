@@ -120,6 +120,13 @@
                 "@com.sap.vocabularies.UI.v1.LineItem": {
                   "tableSettings": {
                     "type": "ResponsiveTable"
+                  },
+                  "actions": {
+                    "ImportSpec": {
+                      "press": "imposter.lab.admin.ext.ListExtension.onImportSpec",
+                      "text": "Import spec",
+                      "enabled": true
+                    }
                   }
                 }
               }
@@ -167,6 +174,15 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "extends": {
+      "extensions": {
+        "sap.ui.controllerExtensions": {
+          "sap.fe.templates.ListReport.ListReportController": {
+            "controllerName": "imposter.lab.admin.ext.ListExtension"
           }
         }
       }
