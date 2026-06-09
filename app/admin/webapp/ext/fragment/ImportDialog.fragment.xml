@@ -14,10 +14,10 @@
             </VBox>
         </content>
         <beginButton>
-            <Button text="Import" type="Emphasized" press=".onConfirmImport"/>
+            <Button text="Import" type="Emphasized"/>
         </beginButton>
         <endButton>
-            <Button text="Cancel" press=".onCancelImport"/>
+            <Button text="Cancel"/>
         </endButton>
     </Dialog>
 </core:FragmentDefinition>

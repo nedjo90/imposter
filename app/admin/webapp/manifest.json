@@ -123,9 +123,10 @@
                   },
                   "actions": {
                     "ImportSpec": {
-                      "press": "imposter.lab.admin.ext.ListExtension.onImportSpec",
-                      "text": "Import spec",
-                      "enabled": true
+                      "press": "imposter.lab.admin.ext.ImportHandler.onImportSpec",
+                      "visible": true,
+                      "enabled": true,
+                      "text": "Import spec"
                     }
                   }
                 }
@@ -174,15 +175,6 @@
                 }
               }
             }
-          }
-        }
-      }
-    },
-    "extends": {
-      "extensions": {
-        "sap.ui.controllerExtensions": {
-          "sap.fe.templates.ListReport.ListReportController": {
-            "controllerName": "imposter.lab.admin.ext.ListExtension"
           }
         }
       }
