@@ -39,7 +39,6 @@ function findSplitter(toolbarChild: Control): (Control & WithContentAreas) | und
 export function onModeChange(event: UI5Event): void {
   const seg = event.getSource() as Control & { getSelectedKey(): string };
   const key = seg.getSelectedKey();
-  MessageToast.show(`mode → ${key}`); // diagnostic: confirms the handler fires
   const splitter = findSplitter(seg);
   if (!splitter) {
     MessageToast.show(`mode ${key}: splitter not found`);
