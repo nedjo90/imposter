@@ -120,6 +120,15 @@ describe('AdminService — UX features (U28 actions, U04 counts, U05/U22 critica
     expect(deployed.statusCriticality).to.equal(3);
   });
 
+  it('U36: a service exposes a coverage % (endpoints carrying a response)', async () => {
+    const t = await seedTree('Cov'); // 1 endpoint, 1 response → 100%
+    const s1 = (await GET(`/admin/Services(${t.service})?$select=coverage`)).data as { coverage: number };
+    expect(s1.coverage).to.equal(100);
+    await POST('/admin/Endpoints', { path: '/empty', method: 'GET', service_ID: t.service }); // 2 ep, 1 rsp
+    const s2 = (await GET(`/admin/Services(${t.service})?$select=coverage`)).data as { coverage: number };
+    expect(s2.coverage).to.equal(50);
+  });
+
   it('U31: an endpoint exposes its responseCount after READ', async () => {
     const t = await seedTree('EpCount');
     // seedTree creates 1 endpoint with 1 response

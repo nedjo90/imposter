@@ -251,6 +251,10 @@ export default class AdminService extends cds.ApplicationService {
       s.deployable = (s.endpointCount ?? 0) > 0;
       s.deployableText = s.deployable ? 'Ready to deploy' : 'Add endpoints first';
       s.deployableCriticality = s.deployable ? 3 : 2;
+      // U36 — coverage: rough % of endpoints that carry a response.
+      const epc = s.endpointCount ?? 0;
+      const rsp = s.responseCount ?? 0;
+      (s as { coverage?: number }).coverage = epc > 0 ? Math.min(100, Math.round((rsp / epc) * 100)) : 0;
     }
   }
 

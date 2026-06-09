@@ -225,6 +225,14 @@
                   }
                 }
               },
+              "controlConfiguration": {
+                "endpoints/@com.sap.vocabularies.UI.v1.LineItem": {
+                  "tableSettings": {
+                    "type": "ResponsiveTable",
+                    "creationMode": { "name": "InlineCreationRows" }
+                  }
+                }
+              },
               "content": {
                 "body": {
                   "sections": {
@@ -254,6 +262,14 @@
                 "responses": {
                   "detail": {
                     "route": "ResponseObjectPage"
+                  }
+                }
+              },
+              "controlConfiguration": {
+                "responses/@com.sap.vocabularies.UI.v1.LineItem": {
+                  "tableSettings": {
+                    "type": "ResponsiveTable",
+                    "creationMode": { "name": "InlineCreationRows" }
                   }
                 }
               }

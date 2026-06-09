@@ -93,9 +93,12 @@ annotate AdminService.Services with @(
     DataPoint #Deployable: { Value: deployableText, Criticality: deployableCriticality, Title: 'Deployable' },
     // U19 — status + deployability as header KPIs on the Service Object Page.
     DataPoint #Status: { Value: status, Criticality: statusCriticality, Title: 'Status' },
+    // U36 — coverage as a header progress indicator.
+    DataPoint #Coverage: { Value: coverage, Title: 'Coverage', Visualization: #Progress, TargetValue: 100 },
     HeaderFacets: [
       { $Type: 'UI.ReferenceFacet', ID: 'hfStatus',     Target: '@UI.DataPoint#Status' },
-      { $Type: 'UI.ReferenceFacet', ID: 'hfDeployable', Target: '@UI.DataPoint#Deployable' }
+      { $Type: 'UI.ReferenceFacet', ID: 'hfDeployable', Target: '@UI.DataPoint#Deployable' },
+      { $Type: 'UI.ReferenceFacet', ID: 'hfCoverage',   Target: '@UI.DataPoint#Coverage' }
     ],
     LineItem: [
       { Value: name,          Label: 'Name' },
@@ -164,7 +167,8 @@ extend projection AdminService.Services with {
   // U37/U20 — deployability (populated after READ).
   virtual null as deployable            : Boolean @Core.Computed,
   virtual null as deployableText        : String  @title: 'Deployable' @Core.Computed,
-  virtual null as deployableCriticality : Integer @Core.Computed
+  virtual null as deployableCriticality : Integer @Core.Computed,
+  virtual null as coverage              : Integer @title: 'Coverage' @Core.Computed  // U36
 }
 
 //
