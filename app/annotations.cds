@@ -250,3 +250,10 @@ annotate AdminService.Services with @(
     { $Type: 'UI.DataFieldForAction', Action: 'AdminService.deploy',         Label: 'Deploy' }
   ]
 );
+
+// U25 — after deploy/generateConfig, re-fetch status + its (after-READ) criticality
+// so the row's colour flips live, without a manual refresh.
+annotate AdminService.Services with actions {
+  deploy         @(Common.SideEffects #onDeploy : { TargetProperties : [ '_it/status', '_it/statusCriticality' ] });
+  generateConfig @(Common.SideEffects #onGen    : { TargetProperties : [ '_it/status', '_it/statusCriticality' ] });
+};
