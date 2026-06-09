@@ -37,13 +37,17 @@ function findSplitter(toolbarChild: Control): (Control & WithContentAreas) | und
 }
 
 export function onModeChange(event: UI5Event): void {
-  const splitter = findSplitter(event.getSource() as Control);
-  if (!splitter) return;
+  const seg = event.getSource() as Control & { getSelectedKey(): string };
+  const key = seg.getSelectedKey();
+  MessageToast.show(`mode → ${key}`); // diagnostic: confirms the handler fires
+  const splitter = findSplitter(seg);
+  if (!splitter) {
+    MessageToast.show(`mode ${key}: splitter not found`);
+    return;
+  }
   const areas = splitter.getContentAreas();
   if (areas.length < 2) return;
 
-  const getParam = event.getParameter as (name: string) => { getKey(): string } | undefined;
-  const key = getParam("item")?.getKey() ?? "both";
   const [sourceSize, swaggerSize] =
     key === "source" ? ["100%", "0%"] : key === "swagger" ? ["0%", "100%"] : ["55%", "45%"];
 
