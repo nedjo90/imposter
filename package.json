@@ -64,9 +64,6 @@
     },
     "cds-plugin-ui5": {
       "modules": {
-        "overview": {
-          "mountPath": "/overview-ui"
-        },
         "admin": {
           "mountPath": "/admin-ui"
         }

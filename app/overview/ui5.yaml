@@ -4,23 +4,9 @@ specVersion: "4.0"
 metadata:
   name: imposter.lab.overview
 type: application
-server:
-  customMiddleware:
-    - name: fiori-tools-proxy
-      afterMiddleware: compression
-      configuration:
-        ignoreCertErrors: false
-        ui5:
-          path:
-            - /resources
-            - /test-resources
-          url: https://sapui5.hana.ondemand.com
-    - name: ui5-tooling-transpile-middleware
-      afterMiddleware: compression
-      configuration:
-        debug: true
-        transformModulesToUI5:
-          overridesToOverride: true
+# No dev-server customMiddleware: this app is built (transpile task below) and
+# served from its dist in prod (/overview-ui). Avoids cds-plugin-ui5 failing on
+# the fiori-tools-proxy middleware during `cds watch`.
 builder:
   customTasks:
     - name: ui5-tooling-transpile-task
