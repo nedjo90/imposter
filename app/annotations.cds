@@ -139,6 +139,7 @@ annotate AdminService.Responses with @(
         { Value: statusCode },
         { Value: contentType },
         { Value: delayMs },
+        { Value: fail },
         { Value: isTemplate },
         { Value: body }
       ]
@@ -150,6 +151,7 @@ annotate AdminService.Responses with @(
   body        @title: 'Body'  @UI.MultiLineText;
   isTemplate  @title: 'Template';
   delayMs     @title: 'Delay (ms)';
+  fail        @title: 'Failure mode';
 };
 
 //

@@ -72,6 +72,10 @@ export interface ImposterResponse {
   file?: string;
   /** Inline content (used when there is no file). */
   content?: string;
+  /** Chaos: fixed delay in milliseconds before responding. */
+  delay?: { exactDelayMs: number };
+  /** Chaos: failure simulation (`EmptyResponse` | `CloseConnection`). */
+  fail?: string;
 }
 
 /** A response payload to be written next to the config file. */

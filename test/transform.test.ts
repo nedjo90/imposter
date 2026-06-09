@@ -182,3 +182,32 @@ test('model-to-imposter handles an endpoint with no responses', () => {
   assert.equal(config.resources[0].response.headers?.['Content-Type'], 'application/json');
   assert.equal(files[0].content, '');
 });
+
+test('model-to-imposter emits chaos (delay + fail) when set', () => {
+  const { config } = buildConfigFromModel('/m/c', [
+    {
+      method: 'GET',
+      path: '/slow',
+      operationId: 'slow',
+      responses: [
+        { statusCode: 200, contentType: 'application/json', body: '{}', delayMs: 500, fail: 'EmptyResponse' },
+      ],
+    },
+  ]);
+  const resp = config.resources[0].response;
+  assert.deepEqual(resp.delay, { exactDelayMs: 500 });
+  assert.equal(resp.fail, 'EmptyResponse');
+});
+
+test('model-to-imposter omits chaos when not configured', () => {
+  const { config } = buildConfigFromModel('/m/c', [
+    {
+      method: 'GET',
+      path: '/x',
+      operationId: 'x',
+      responses: [{ statusCode: 200, contentType: 'application/json', body: '{}', delayMs: 0 }],
+    },
+  ]);
+  assert.equal(config.resources[0].response.delay, undefined);
+  assert.equal(config.resources[0].response.fail, undefined);
+});

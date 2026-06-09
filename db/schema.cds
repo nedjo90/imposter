@@ -43,8 +43,11 @@ entity Responses : cuid {
   body        : LargeString;
   isTemplate  : Boolean default false;
   delayMs     : Integer default 0;
-  matchRule   : LargeString; // JSON rule: path/query/header/body matchers
+  fail        : FailMode;     // chaos: failure simulation
+  matchRule   : LargeString;  // JSON rule: path/query/header/body matchers
 }
+
+type FailMode : String enum { EmptyResponse; CloseConnection; }
 
 /** Immutable snapshot of the generated Imposter config for a service. */
 entity ConfigVersions : cuid, managed {
