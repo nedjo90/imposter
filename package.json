@@ -16,7 +16,7 @@
     "@sap/cds-dk": "^9",
     "@sap/eslint-plugin-cds": "^4",
     "@types/node": "^24.0.0",
-    "cds-plugin-ui5": "^0.13.6",
+    "cds-plugin-ui5": "^0.17.3",
     "eslint": "^10",
     "tsx": "^4",
     "typescript": "^6.0.0",
