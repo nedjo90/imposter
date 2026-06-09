@@ -116,19 +116,15 @@ annotate AdminService.Services with @(
   project  @Common.Text: project.name  @Common.TextArrangement: #TextOnly;
 };
 
-// Virtual criticality used to colour the status column (1 red, 2 yellow, 3 green).
+// Criticality (1 red / 2 yellow / 3 green) + scope counts — populated in srv
+// after READ. NOTE: a `virtual (case…) as x` projection compiles but is never
+// evaluated at runtime (the `virtual` keyword means app-managed), so these are
+// declared display-only and filled by the after('READ') handler.
 extend projection AdminService.Services with {
-  virtual (
-    case status
-      when 'live'  then 3
-      when 'error' then 1
-      else 2
-    end
-  ) as statusCriticality : Integer,
-  // U04 — display-only counts (populated in srv after READ).
-  virtual null as endpointCount   : Integer @title: 'Endpoints' @Core.Computed,
-  virtual null as responseCount   : Integer @title: 'Responses' @Core.Computed,
-  virtual null as currentRevision : Integer @title: 'Revision'  @Core.Computed
+  virtual null as statusCriticality : Integer @Core.Computed,
+  virtual null as endpointCount     : Integer @title: 'Endpoints' @Core.Computed,
+  virtual null as responseCount     : Integer @title: 'Responses' @Core.Computed,
+  virtual null as currentRevision   : Integer @title: 'Revision'  @Core.Computed
 }
 
 //
@@ -227,22 +223,11 @@ annotate AdminService.Responses with @(
   matchRule   @title: 'Match rule'  @UI.MultiLineText;  // U22 — expose matchRule
 };
 
-// U05/U22/U28 — response criticalities (pure SQL projection virtuals).
+// U05/U22/U28 — response criticalities (populated in srv after READ; see note
+// on Services above — computed `virtual (case…)` projections are not evaluated).
 extend projection AdminService.Responses with {
-  virtual (
-    case
-      when statusCode >= 500 then 1
-      when statusCode >= 400 then 2
-      else 3
-    end
-  ) as statusCriticality : Integer,
-  virtual (
-    case
-      when fail is not null then 1
-      when delayMs >= 3000  then 2
-      else 3
-    end
-  ) as delayCriticality : Integer
+  virtual null as statusCriticality : Integer @Core.Computed,
+  virtual null as delayCriticality  : Integer @Core.Computed
 }
 
 //

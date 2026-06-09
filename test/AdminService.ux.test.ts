@@ -1,0 +1,122 @@
+import cds from '@sap/cds';
+import { describe, it } from 'node:test';
+
+const api = cds.test(__dirname + '/..');
+const { GET, POST, expect } = api;
+(api as unknown as { defaults: { auth: { username: string; password: string } } }).defaults.auth = {
+  username: 'alice',
+  password: '',
+};
+
+interface Row {
+  ID: string;
+  [k: string]: unknown;
+}
+
+/** Create a project → service → endpoint → one 200 JSON response; return ids. */
+async function seedTree(name: string): Promise<{ project: string; service: string; endpoint: string; response: string }> {
+  const project = (await POST('/admin/Projects', { name })).data as Row;
+  const service = (
+    await POST('/admin/Services', { name: `${name} svc`, protocol: 'rest', project_ID: project.ID })
+  ).data as Row;
+  const endpoint = (
+    await POST('/admin/Endpoints', { path: '/pets', method: 'GET', operationId: 'listPets', service_ID: service.ID })
+  ).data as Row;
+  const response = (
+    await POST('/admin/Responses', {
+      statusCode: 200,
+      contentType: 'application/json',
+      body: '[{"id":1}]',
+      endpoint_ID: endpoint.ID,
+    })
+  ).data as Row;
+  return { project: project.ID, service: service.ID, endpoint: endpoint.ID, response: response.ID };
+}
+
+describe('AdminService — UX features (U28 actions, U04 counts, U05/U22 criticality)', () => {
+  it('U28: duplicate() clones a response onto the same endpoint', async () => {
+    const t = await seedTree('Dup');
+    const dup = (await POST(`/admin/Responses(${t.response})/AdminService.duplicate`, {})).data as Row;
+    expect(dup.ID).to.be.a('string');
+    expect(dup.ID).to.not.equal(t.response);
+    const all = (await GET(`/admin/Responses?$filter=endpoint_ID eq ${t.endpoint}&$select=statusCode,body`)).data;
+    expect(all.value).to.have.lengthOf(2);
+    expect(all.value.every((r: { body: string }) => r.body === '[{"id":1}]')).to.equal(true);
+  });
+
+  it('U28: addErrorVariant(500) on a JSON response yields problem+json RFC 7807', async () => {
+    const t = await seedTree('Err');
+    const variant = (
+      await POST(`/admin/Responses(${t.response})/AdminService.addErrorVariant`, { statusCode: 500 })
+    ).data as Row;
+    expect(variant.statusCode).to.equal(500);
+    expect(variant.contentType).to.equal('application/problem+json');
+    const body = JSON.parse(variant.body as string) as { status: number; title: string };
+    expect(body.status).to.equal(500);
+    expect(body.title).to.equal('Internal Server Error');
+    expect(variant.matchRule).to.be.a('string');
+    expect((variant.matchRule as string).length).to.be.greaterThan(0);
+  });
+
+  it('U28: addErrorVariant on an XML response yields a SOAP Fault', async () => {
+    const project = (await POST('/admin/Projects', { name: 'Soap' })).data as Row;
+    const service = (await POST('/admin/Services', { name: 'soap svc', protocol: 'soap', project_ID: project.ID })).data as Row;
+    const endpoint = (await POST('/admin/Endpoints', { path: '/op', method: 'POST', service_ID: service.ID })).data as Row;
+    const response = (
+      await POST('/admin/Responses', { statusCode: 200, contentType: 'text/xml', body: '<ok/>', endpoint_ID: endpoint.ID })
+    ).data as Row;
+    const variant = (await POST(`/admin/Responses(${response.ID})/AdminService.addErrorVariant`, { statusCode: 404 })).data as Row;
+    expect(variant.contentType).to.equal('application/soap+xml');
+    expect(variant.body as string).to.include('<soapenv:Fault>');
+  });
+
+  it('U28: toggleTemplate() flips isTemplate', async () => {
+    const t = await seedTree('Tmpl');
+    const r1 = (await POST(`/admin/Responses(${t.response})/AdminService.toggleTemplate`, {})).data as Row;
+    expect(r1.isTemplate).to.equal(true);
+    const r2 = (await POST(`/admin/Responses(${t.response})/AdminService.toggleTemplate`, {})).data as Row;
+    expect(r2.isTemplate).to.equal(false);
+  });
+
+  it('U04: Projects expose serviceCount / endpointCount / health after READ', async () => {
+    const t = await seedTree('Counts');
+    const p = (await GET(`/admin/Projects(${t.project})`)).data as {
+      serviceCount: number;
+      endpointCount: number;
+      healthCriticality: number;
+      healthText: string;
+    };
+    expect(p.serviceCount).to.equal(1);
+    expect(p.endpointCount).to.equal(1);
+    // one draft service → not all live → criticality 2 (neutral), text "0/1 live"
+    expect(p.healthCriticality).to.equal(2);
+    expect(p.healthText).to.equal('0/1 live');
+  });
+
+  it('U04: Services expose endpointCount / responseCount / currentRevision after READ', async () => {
+    const t = await seedTree('SvcCounts');
+    const s = (await GET(`/admin/Services(${t.service})`)).data as {
+      endpointCount: number;
+      responseCount: number;
+      currentRevision: number;
+    };
+    expect(s.endpointCount).to.equal(1);
+    expect(s.responseCount).to.equal(1);
+    expect(s.currentRevision).to.equal(0); // nothing generated yet
+    await POST(`/admin/Services(${t.service})/AdminService.generateConfig`, {});
+    const s2 = (await GET(`/admin/Services(${t.service})`)).data as { currentRevision: number };
+    expect(s2.currentRevision).to.equal(1);
+  });
+
+  it('U05/U22: Responses expose statusCriticality and delayCriticality virtuals', async () => {
+    const t = await seedTree('Crit');
+    // FE co-selects the source fields (statusCode/delayMs/fail) with the
+    // criticality virtuals via the LineItem/DataPoint annotations.
+    const ok = (await GET(`/admin/Responses(${t.response})?$select=statusCode,delayMs,fail,statusCriticality,delayCriticality`)).data as { statusCriticality: number; delayCriticality: number };
+    expect(ok.statusCriticality).to.equal(3); // 200 → green
+    expect(ok.delayCriticality).to.equal(3); // no fail, no delay → green
+    const variant = (await POST(`/admin/Responses(${t.response})/AdminService.addErrorVariant`, { statusCode: 500 })).data as Row;
+    const err = (await GET(`/admin/Responses(${variant.ID})?$select=statusCode,statusCriticality`)).data as { statusCriticality: number };
+    expect(err.statusCriticality).to.equal(1); // 500 → red
+  });
+});

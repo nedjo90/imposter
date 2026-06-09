@@ -86,13 +86,29 @@ export default class AdminService extends cds.ApplicationService {
     this.on('addErrorVariant', Responses, (req) => this.onAddErrorVariant(req));
     this.on('toggleTemplate', Responses, (req) => this.onToggleTemplate(req));
 
-    // U04 — scope counts / health, computed after read (display-only virtuals).
+    // U04/U05 — scope counts + criticality, computed after read (display-only).
     this.after('READ', Projects, (rows) => this.afterReadProjects(rows));
     this.after('READ', Services, (rows) => this.afterReadServices(rows));
+    this.after('READ', Responses, (rows) => this.afterReadResponses(rows));
 
     void Endpoints;
     void ConfigVersions;
     return super.init();
+  }
+
+  /** U05/U22 — response status + chaos criticality (display-only). */
+  private afterReadResponses(rows: unknown): void {
+    const list = Array.isArray(rows) ? rows : [rows];
+    for (const row of list) {
+      const r = row as {
+        statusCode?: number; fail?: string | null; delayMs?: number;
+        statusCriticality?: number; delayCriticality?: number;
+      };
+      if (!r || typeof r !== 'object') continue;
+      const code = r.statusCode ?? 200;
+      r.statusCriticality = code >= 500 ? 1 : code >= 400 ? 2 : 3;
+      r.delayCriticality = r.fail != null ? 1 : (r.delayMs ?? 0) >= 3000 ? 2 : 3;
+    }
   }
 
   // ─── U28: Responses actions ────────────────────────────────────────────────
@@ -101,7 +117,9 @@ export default class AdminService extends cds.ApplicationService {
     const ID = keyOf(req);
     const src = (await SELECT.one.from(Responses, ID)) as (ResponseData & { endpoint_ID?: string }) | null;
     if (!src) return req.reject(404, `Response ${ID} not found`);
-    const created = await INSERT.into(Responses).entries({
+    const newID = cds.utils.uuid();
+    await INSERT.into(Responses).entries({
+      ID: newID,
       endpoint_ID: src.endpoint_ID,
       statusCode: src.statusCode,
       contentType: src.contentType,
@@ -110,8 +128,7 @@ export default class AdminService extends cds.ApplicationService {
       delayMs: src.delayMs,
       matchRule: src.matchRule,
     });
-    const newID = (created as unknown as { ID?: string })?.ID;
-    return (await SELECT.one.from(Responses, newID ?? ID)) as ResponseRow;
+    return (await SELECT.one.from(Responses, newID)) as ResponseRow;
   }
 
   private async onAddErrorVariant(req: cds.Request): Promise<ResponseRow | undefined> {
@@ -121,7 +138,9 @@ export default class AdminService extends cds.ApplicationService {
     const code = Number(statusCode) || 500;
     const src = (await SELECT.one.from(Responses, ID)) as (ResponseData & { endpoint_ID?: string }) | null;
     if (!src) return req.reject(404, `Response ${ID} not found`);
-    const created = await INSERT.into(Responses).entries({
+    const newID = cds.utils.uuid();
+    await INSERT.into(Responses).entries({
+      ID: newID,
       endpoint_ID: src.endpoint_ID,
       statusCode: code,
       contentType: errorContentType(src.contentType),
@@ -130,8 +149,7 @@ export default class AdminService extends cds.ApplicationService {
       delayMs: 0,
       matchRule: errorMatchRule(code),
     });
-    const newID = (created as unknown as { ID?: string })?.ID;
-    return (await SELECT.one.from(Responses, newID ?? ID)) as ResponseRow;
+    return (await SELECT.one.from(Responses, newID)) as ResponseRow;
   }
 
   private async onToggleTemplate(req: cds.Request): Promise<ResponseRow | undefined> {
@@ -167,8 +185,9 @@ export default class AdminService extends cds.ApplicationService {
     const { Endpoints, Responses, ConfigVersions } = this.entities;
     const list = Array.isArray(rows) ? rows : [rows];
     for (const row of list) {
-      const s = row as { ID?: string; endpointCount?: number; responseCount?: number; currentRevision?: number };
+      const s = row as { ID?: string; status?: string; statusCriticality?: number; endpointCount?: number; responseCount?: number; currentRevision?: number };
       if (!s?.ID) continue;
+      s.statusCriticality = s.status === 'live' ? 3 : s.status === 'error' ? 1 : 2;
       const eps = (await SELECT.from(Endpoints).where({ service_ID: s.ID }).columns('ID')) as Array<{ ID: string }>;
       s.endpointCount = eps.length;
       const epIds = eps.map((e) => e.ID);
