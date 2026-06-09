@@ -150,12 +150,29 @@
                       "visible": true,
                       "enabled": true,
                       "text": "Import spec"
+                    },
+                    "GuidedCreate": {
+                      "press": "imposter.lab.admin.ext.GuidedCreateHandler.onGuidedCreateProject",
+                      "enabled": true,
+                      "text": "New project…"
+                    },
+                    "ShowMessages": {
+                      "press": "imposter.lab.admin.ext.MessageLogHandler.onShowMessages",
+                      "enabled": true,
+                      "text": "Messages"
                     }
                   },
                   "columns": {
                     "StatusMixCol": {
                       "header": "Status mix",
                       "template": "imposter.lab.admin.ext.fragment.StatusMixColumn",
+                      "availability": "Default",
+                      "width": "7rem",
+                      "horizontalAlign": "Center"
+                    },
+                    "ProtocolMixCol": {
+                      "header": "Protocols",
+                      "template": "imposter.lab.admin.ext.fragment.ProtocolMixColumn",
                       "availability": "Default",
                       "width": "7rem",
                       "horizontalAlign": "Center"

@@ -1,0 +1,39 @@
+<core:FragmentDefinition
+    xmlns:core="sap.ui.core"
+    xmlns="sap.m">
+    <Dialog
+        id="guidedCreateDialog"
+        title="Create Project"
+        contentWidth="32rem"
+        resizable="true">
+        <content>
+            <VBox class="sapUiSmallMargin">
+                <Label text="Project Name" labelFor="projectNameInput" required="true"/>
+                <Input
+                    id="projectNameInput"
+                    value="{guidedCreate>/name}"
+                    placeholder="e.g. Pet Store"
+                    liveChange=".onNameLiveChange"
+                    valueLiveUpdate="true"
+                    class="sapUiTinyMarginBottom"/>
+                <Label text="Slug (auto-derived)" class="sapUiTinyMarginTop"/>
+                <ObjectStatus
+                    id="slugPreview"
+                    text="{guidedCreate>/slug}"
+                    state="{guidedCreate>/slugState}"
+                    class="sapUiTinyMarginBottom"/>
+            </VBox>
+        </content>
+        <beginButton>
+            <Button
+                id="createBtn"
+                text="Create"
+                type="Emphasized"
+                enabled="{= ${guidedCreate>/slug} !== '' &amp;&amp; ${guidedCreate>/slugState} !== 'Error' }"
+                press=".onConfirmCreate"/>
+        </beginButton>
+        <endButton>
+            <Button text="Cancel" press=".onCancelCreate"/>
+        </endButton>
+    </Dialog>
+</core:FragmentDefinition>

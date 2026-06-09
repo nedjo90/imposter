@@ -208,9 +208,13 @@ export default class AdminService extends cds.ApplicationService {
         ID?: string; serviceCount?: number; endpointCount?: number;
         healthCriticality?: number; healthText?: string;
         live?: number; draft?: number; error?: number; total?: number;
+        restCount?: number; soapCount?: number; odataCount?: number;
       };
       if (!p?.ID) continue;
-      const svcs = (await SELECT.from(Services).where({ project_ID: p.ID }).columns('ID', 'status')) as Array<{ ID: string; status?: string }>;
+      const svcs = (await SELECT.from(Services).where({ project_ID: p.ID }).columns('ID', 'status', 'protocol')) as Array<{ ID: string; status?: string; protocol?: string }>;
+      p.restCount = svcs.filter((s) => s.protocol === 'rest').length;
+      p.soapCount = svcs.filter((s) => s.protocol === 'soap').length;
+      p.odataCount = svcs.filter((s) => s.protocol === 'odata').length;
       p.serviceCount = svcs.length;
       const svcIds = svcs.map((s) => s.ID);
       p.endpointCount = svcIds.length

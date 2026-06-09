@@ -68,7 +68,11 @@ extend projection AdminService.Projects with {
   virtual null as live  : Integer @Core.Computed,
   virtual null as draft : Integer @Core.Computed,
   virtual null as error : Integer @Core.Computed,
-  virtual null as total : Integer @Core.Computed
+  virtual null as total : Integer @Core.Computed,
+  // U18 — protocol mix for the donut micro-chart.
+  virtual null as restCount  : Integer @Core.Computed,
+  virtual null as soapCount   : Integer @Core.Computed,
+  virtual null as odataCount  : Integer @Core.Computed
 }
 
 //
