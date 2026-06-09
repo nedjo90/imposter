@@ -26,7 +26,7 @@
     "start": "cds-serve",
     "test": "CDS_TYPESCRIPT=true CDS_PLUGIN_UI5_LAZY_LOADING=true node --import tsx --test --test-force-exit \"test/**/*.test.ts\"",
     "watch-admin": "cds watch --open admin-ui/index.html?sap-ui-xx-viewCache=false",
-    "watch-shell": "cds watch --open admin-ui/test/flpSandbox.html?sap-ui-xx-viewCache=false",
+    "watch-shell": "cds watch --open \"admin-ui/test/flpSandbox.html?sap-ui-xx-viewCache=false&sap-ui-xx-componentPreload=off\"",
     "watch": "cds watch"
   },
   "private": true,
