@@ -1,0 +1,118 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { openapiToImposter } from '../srv/lib/openapi-to-imposter.js';
+import { loadSpec, toImposterYaml } from '../srv/lib/imposter-yaml.js';
+import { buildConfigFromModel } from '../srv/lib/model-to-imposter.js';
+import type { OpenApiSpec } from '../srv/lib/types.js';
+
+test('imports a GET operation into a resource + response file', () => {
+  const spec: OpenApiSpec = {
+    openapi: '3.0.0',
+    paths: {
+      '/pets': {
+        get: {
+          operationId: 'listPets',
+          responses: { '200': { content: { 'application/json': { example: [{ id: 1 }] } } } },
+        },
+      },
+    },
+  };
+  const r = openapiToImposter(spec, { basePath: '/m/demo' });
+
+  assert.equal(r.report.total, 1);
+  assert.equal(r.report.imported, 1);
+  assert.equal(r.config.resources.length, 1);
+  const res = r.config.resources[0];
+  assert.equal(res.method, 'GET');
+  assert.equal(res.path, '/pets');
+  assert.equal(res.response.statusCode, 200);
+  assert.equal(res.response.file, 'responses/listPets-200.json');
+  assert.equal(r.files[0].content, JSON.stringify([{ id: 1 }], null, 2));
+});
+
+test('partial success: an operation without responses is skipped with a reason', () => {
+  const spec: OpenApiSpec = { openapi: '3.0.0', paths: { '/x': { delete: { responses: {} } } } };
+  const r = openapiToImposter(spec, { basePath: '/m/x' });
+
+  assert.equal(r.report.imported, 0);
+  assert.equal(r.report.skipped.length, 1);
+  assert.equal(r.report.skipped[0].method, 'DELETE');
+  assert.equal(r.report.skipped[0].reason, 'no responses defined');
+});
+
+test('synthesises a deterministic example body from a schema', () => {
+  const spec: OpenApiSpec = {
+    openapi: '3.0.0',
+    paths: {
+      '/p': {
+        get: {
+          responses: {
+            '200': {
+              content: {
+                'application/json': {
+                  schema: {
+                    type: 'object',
+                    properties: { id: { type: 'integer' }, name: { type: 'string' } },
+                  },
+                },
+              },
+            },
+          },
+        },
+      },
+    },
+  };
+  const r = openapiToImposter(spec, { basePath: '/m/p' });
+  assert.deepEqual(JSON.parse(r.files[0].content), { id: 0, name: 'string' });
+});
+
+test('prefers the lowest 2xx status code', () => {
+  const spec: OpenApiSpec = {
+    openapi: '3.0.0',
+    paths: {
+      '/m': {
+        post: {
+          responses: {
+            '500': { description: 'err' },
+            '201': { content: { 'application/json': { example: { ok: true } } } },
+            '200': { content: { 'application/json': { example: { also: true } } } },
+          },
+        },
+      },
+    },
+  };
+  const r = openapiToImposter(spec, { basePath: '/m/m' });
+  assert.equal(r.config.resources[0].response.statusCode, 200);
+});
+
+test('is deterministic: identical input yields byte-identical YAML', () => {
+  const raw =
+    'openapi: 3.0.0\n' +
+    'paths:\n' +
+    '  /a:\n' +
+    '    get:\n' +
+    '      responses:\n' +
+    '        "200":\n' +
+    '          content:\n' +
+    '            application/json:\n' +
+    '              example: { ok: true }\n';
+  const spec = loadSpec(raw);
+  const a = toImposterYaml(openapiToImposter(spec, { basePath: '/m/a' }).config);
+  const b = toImposterYaml(openapiToImposter(spec, { basePath: '/m/a' }).config);
+  assert.equal(a, b);
+  assert.match(a, /plugin: rest/);
+});
+
+test('maps persisted model rows to an Imposter config', () => {
+  const { config, files } = buildConfigFromModel('/m/svc', [
+    {
+      operationId: 'getThing',
+      method: 'GET',
+      path: '/thing',
+      responses: [{ statusCode: 200, contentType: 'application/json', body: '{"a":1}' }],
+    },
+  ]);
+  assert.equal(config.resources.length, 1);
+  assert.equal(config.resources[0].response.file, 'responses/getThing-200.json');
+  assert.equal(files[0].content, '{"a":1}');
+});

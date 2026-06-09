@@ -1,0 +1,20 @@
+# Dependencies
+node_modules/
+
+# CDS generated artifacts
+@cds-models/
+gen/
+*.db
+*.sqlite
+
+# Build output
+dist/
+app/admin/dist/
+
+# Generated Imposter config-dir (DB is the source of truth)
+.imposter-config/
+
+# Logs & misc
+*.log
+.DS_Store
+.env

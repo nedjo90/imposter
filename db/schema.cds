@@ -1,0 +1,58 @@
+namespace imposter.lab;
+
+using { cuid, managed } from '@sap/cds/common';
+
+/** A mock project groups several mocked services under one shareable slug. */
+entity Projects : cuid, managed {
+  slug        : String(60)  @assert.unique;  // derived from name when omitted (see handler)
+  name        : String(120) @mandatory;
+  description : String(1000);
+  services    : Composition of many Services on services.project = $self;
+}
+
+/** A mocked service (one API), backed by a protocol engine. */
+entity Services : cuid, managed {
+  project   : Association to Projects @mandatory;
+  name      : String(120) @mandatory;
+  protocol  : Protocol   default #rest;
+  source    : SourceKind default #scratch;
+  sourceUri : String(1000);
+  basePath  : String(120);
+  status    : Status default #draft;
+  endpoints : Composition of many Endpoints      on endpoints.service = $self;
+  versions  : Composition of many ConfigVersions on versions.service  = $self;
+}
+
+/** One operation (path + method) of a service. */
+entity Endpoints : cuid {
+  service     : Association to Services @mandatory;
+  path        : String(400) @mandatory;
+  method      : HttpMethod default #GET;
+  operationId : String(120);
+  summary     : String(400);
+  responses   : Composition of many Responses on responses.endpoint = $self;
+}
+
+/** A canned response for an endpoint, optionally matched and templated. */
+entity Responses : cuid {
+  endpoint    : Association to Endpoints @mandatory;
+  statusCode  : Integer default 200;
+  contentType : String(120) default 'application/json';
+  body        : LargeString;
+  isTemplate  : Boolean default false;
+  delayMs     : Integer default 0;
+  matchRule   : LargeString; // JSON rule: path/query/header/body matchers
+}
+
+/** Immutable snapshot of the generated Imposter config for a service. */
+entity ConfigVersions : cuid, managed {
+  service    : Association to Services @mandatory;
+  revision   : Integer @mandatory;
+  configYaml : LargeString;
+  note       : String(400);
+}
+
+type Protocol   : String enum { rest; soap; odata };
+type SourceKind : String enum { openapi; wsdl; edmx; scratch };
+type Status     : String enum { draft; live; error };
+type HttpMethod : String enum { GET; POST; PUT; DELETE; PATCH; HEAD; OPTIONS };

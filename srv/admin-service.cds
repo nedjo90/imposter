@@ -1,0 +1,33 @@
+using { imposter.lab as db } from '../db/schema';
+
+/**
+ * Control-plane service: manage mock projects, services, endpoints and the
+ * generated Imposter configuration. Restricted to authenticated users
+ * (mocked auth in dev, XSUAA in production).
+ */
+// Draft is intentionally NOT enabled on this control-plane: Projects, Services,
+// Endpoints and Responses are all exposed top-level (standalone Fiori Elements
+// list/object pages) AND linked by compositions with bound actions on the
+// children. CAP forbids draft roots whose compositions reach separately-exposed
+// (hence implicitly draft-enabled) children, so we model a flat, directly
+// editable aggregate. Draft can be reintroduced later by collapsing the tree
+// into a single root accessed purely by navigation.
+service AdminService @(path: '/admin', requires: 'authenticated-user') {
+
+  entity Projects as projection on db.Projects actions {
+    action fork(targetSlug : String) returns Projects;
+  };
+
+  entity Services as projection on db.Services actions {
+    /** (Re)generate the canonical Imposter config from the current model. */
+    action generateConfig() returns Services;
+    /** Apply the generated config to the running engine (writes config-dir). */
+    action deploy()         returns Services;
+  };
+
+  entity Endpoints      as projection on db.Endpoints;
+  entity Responses      as projection on db.Responses;
+
+  @readonly
+  entity ConfigVersions as projection on db.ConfigVersions;
+}

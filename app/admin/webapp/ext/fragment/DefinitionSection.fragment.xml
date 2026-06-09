@@ -1,0 +1,13 @@
+<core:FragmentDefinition
+    xmlns:core="sap.ui.core"
+    xmlns="sap.m"
+    xmlns:editor="imposter.lab.admin.ext.control">
+    <VBox core:require="{ Handler: 'imposter/lab/admin/ext/fragment/DefinitionSection' }" class="sapUiSmallMargin">
+        <Label text="Service definition (read-only JSON preview)" class="sapUiTinyMarginBottom"/>
+        <editor:CodeEditor
+            value="{ parts: [ {path: 'name'}, {path: 'protocol'}, {path: 'basePath'}, {path: 'status'}, {path: 'sourceUri'} ], formatter: 'Handler.toJson' }"
+            language="json"
+            editable="false"
+            height="320px"/>
+    </VBox>
+</core:FragmentDefinition>

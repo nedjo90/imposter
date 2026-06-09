@@ -1,0 +1,111 @@
+/**
+ * Types shared by the spec → Imposter transform pipeline.
+ *
+ * These are intentionally self-contained (no heavyweight OpenAPI type package)
+ * so the transform stays pure, deterministic and easy to golden-test.
+ */
+
+// ─── Minimal OpenAPI 3.x shape (only what the transform reads) ────────────────
+
+export type HttpVerb = 'get' | 'post' | 'put' | 'delete' | 'patch' | 'head' | 'options';
+
+export interface OpenApiSpec {
+  openapi?: string;
+  swagger?: string;
+  info?: { title?: string; version?: string };
+  paths?: Record<string, PathItem>;
+}
+
+export type PathItem = Partial<Record<HttpVerb, Operation>>;
+
+export interface Operation {
+  operationId?: string;
+  summary?: string;
+  responses?: Record<string, ResponseObject>;
+}
+
+export interface ResponseObject {
+  description?: string;
+  content?: Record<string, MediaTypeObject>;
+}
+
+export interface MediaTypeObject {
+  example?: unknown;
+  examples?: Record<string, { value?: unknown }>;
+  schema?: SchemaObject;
+}
+
+export interface SchemaObject {
+  type?: string;
+  format?: string;
+  example?: unknown;
+  properties?: Record<string, SchemaObject>;
+  items?: SchemaObject;
+  enum?: unknown[];
+}
+
+// ─── Imposter canonical config (the subset we generate) ───────────────────────
+
+export interface ImposterConfig {
+  plugin: 'rest';
+  basePath: string;
+  resources: ImposterResource[];
+}
+
+export interface ImposterResource {
+  method: string;
+  path: string;
+  response: ImposterResponse;
+}
+
+export interface ImposterResponse {
+  statusCode: number;
+  headers?: Record<string, string>;
+  /** Relative path to a response file under the config dir. */
+  file?: string;
+  /** Inline content (used when there is no file). */
+  content?: string;
+}
+
+/** A response payload to be written next to the config file. */
+export interface ResponseFile {
+  /** Path relative to the service config dir, e.g. `responses/getPet-200.json`. */
+  path: string;
+  content: string;
+}
+
+// ─── Transform result ─────────────────────────────────────────────────────────
+
+export interface NormalizedEndpoint {
+  method: string;
+  path: string;
+  operationId: string;
+  summary: string;
+  statusCode: number;
+  contentType: string;
+  body: string;
+}
+
+export interface SkippedOperation {
+  method: string;
+  path: string;
+  reason: string;
+}
+
+export interface ImportReport {
+  total: number;
+  imported: number;
+  skipped: SkippedOperation[];
+}
+
+export interface TransformResult {
+  config: ImposterConfig;
+  files: ResponseFile[];
+  endpoints: NormalizedEndpoint[];
+  report: ImportReport;
+}
+
+export interface TransformOptions {
+  /** Public base path the mock is served under, e.g. `/m/my-slug`. */
+  basePath: string;
+}

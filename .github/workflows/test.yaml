@@ -1,0 +1,46 @@
+name: Tests
+
+on:
+  workflow_call:
+  workflow_dispatch:
+  pull_request:
+  merge_group:
+  push:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+jobs:
+  quality:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+
+      - name: Install dependencies (server)
+        run: npm install
+      - name: Install dependencies (Fiori app)
+        run: npm install --prefix app/admin
+
+      - name: Generate CDS model types
+        run: npx cds-typer "*"
+
+      - name: CDS compile (model + annotations)
+        run: npx cds compile srv
+
+      - name: CDS / ESLint
+        run: npx cds lint .
+
+      - name: TypeScript typecheck (backend)
+        run: npx tsc --noEmit
+
+      - name: TypeScript typecheck (Fiori app)
+        working-directory: app/admin
+        run: npx tsc --noEmit
+
+      - name: Unit & integration tests
+        run: npm test

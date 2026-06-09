@@ -1,0 +1,767 @@
+@server=http://localhost:4004
+@username=alice
+@password=
+
+
+### Projects
+# @name Projects_GET
+GET {{server}}/admin/Projects
+Authorization: Basic {{username}}:{{password}}
+
+
+### Projects
+# @name Projects_POST
+POST {{server}}/admin/Projects
+Content-Type: application/json
+Authorization: Basic {{username}}:{{password}}
+
+{
+  "ID": "20584369-7361-48bf-863d-d3a1ee767cf4",
+  "slug": "slug-20584369",
+  "name": "name-20584369",
+  "description": "description-20584369",
+  "services": [
+    {
+      "ID": "72969925-dd7e-4673-b41d-973eb1ac4932",
+      "name": "name-7296992",
+      "protocol": "soap",
+      "source": "openapi",
+      "sourceUri": "sourceUri-7296992",
+      "basePath": "basePath-7296992",
+      "status": "draft",
+      "endpoints": [
+        {
+          "ID": "15251676-13d7-461d-b5ad-5b977bb9193f",
+          "path": "path-15251676",
+          "method": "POST",
+          "operationId": "operationId-15251676",
+          "summary": "summary-15251676",
+          "responses": [
+            {
+              "ID": "25293627-f00e-40e5-af93-e1a0fafb48da",
+              "statusCode": 73,
+              "contentType": "contentType-25293627",
+              "body": "body-25293627",
+              "isTemplate": false,
+              "delayMs": 58,
+              "matchRule": "matchRule-25293627"
+            },
+            {
+              "ID": "25293628-acee-4e3a-97cd-6869688136b8",
+              "statusCode": 61,
+              "contentType": "contentType-25293628",
+              "body": "body-25293628",
+              "isTemplate": true,
+              "delayMs": 21,
+              "matchRule": "matchRule-25293628"
+            }
+          ]
+        },
+        {
+          "ID": "15251677-20cf-4693-a415-eebdf810c8ee",
+          "path": "path-15251677",
+          "method": "PATCH",
+          "operationId": "operationId-15251677",
+          "summary": "summary-15251677",
+          "responses": [
+            {
+              "ID": "25168732-f362-41a9-b3f8-70c182f91158",
+              "statusCode": 66,
+              "contentType": "contentType-25168732",
+              "body": "body-25168732",
+              "isTemplate": true,
+              "delayMs": 44,
+              "matchRule": "matchRule-25168732"
+            },
+            {
+              "ID": "25168733-898d-4bba-976e-9df67648ea85",
+              "statusCode": 38,
+              "contentType": "contentType-25168733",
+              "body": "body-25168733",
+              "isTemplate": false,
+              "delayMs": 33,
+              "matchRule": "matchRule-25168733"
+            }
+          ]
+        }
+      ],
+      "versions": [
+        {
+          "ID": "74032078-eceb-457e-9363-6d6e08a99fdc",
+          "revision": 39,
+          "configYaml": "configYaml-7403207",
+          "note": "note-7403207",
+          "createdAt": "2012-01-28T00:00:00.000Z",
+          "createdBy": "createdBy.4eocn@example.org",
+          "modifiedAt": "2022-06-14T00:00:00.000Z",
+          "modifiedBy": "modifiedBy.4eocn@example.org"
+        },
+        {
+          "ID": "7403208b-29a6-437e-9a91-ecbcf2a8f180",
+          "revision": 56,
+          "configYaml": "configYaml-7403208",
+          "note": "note-7403208",
+          "createdAt": "2000-10-28T00:00:00.000Z",
+          "createdBy": "createdBy.4eoco@example.com",
+          "modifiedAt": "2006-07-05T00:00:00.000Z",
+          "modifiedBy": "modifiedBy.4eoco@example.com"
+        }
+      ],
+      "createdAt": "2017-11-03T00:00:00.000Z",
+      "createdBy": "createdBy.4cee8@example.org",
+      "modifiedAt": "2016-02-13T00:00:00.000Z",
+      "modifiedBy": "modifiedBy.4cee8@example.net"
+    },
+    {
+      "ID": "72969933-608c-4bf3-9aca-36c4785846f4",
+      "name": "name-7296993",
+      "protocol": "odata",
+      "source": "scratch",
+      "sourceUri": "sourceUri-7296993",
+      "basePath": "basePath-7296993",
+      "status": "draft",
+      "endpoints": [
+        {
+          "ID": "19547006-8ddd-41ba-a0a0-10b5eca62b2b",
+          "path": "path-19547006",
+          "method": "PUT",
+          "operationId": "operationId-19547006",
+          "summary": "summary-19547006",
+          "responses": [
+            {
+              "ID": "24915314-3927-4ff0-bc2e-fc6710fb39dc",
+              "statusCode": 9,
+              "contentType": "contentType-24915314",
+              "body": "body-24915314",
+              "isTemplate": true,
+              "delayMs": 35,
+              "matchRule": "matchRule-24915314"
+            },
+            {
+              "ID": "24915315-d0be-440f-85c4-b97e858b9edf",
+              "statusCode": 30,
+              "contentType": "contentType-24915315",
+              "body": "body-24915315",
+              "isTemplate": false,
+              "delayMs": 35,
+              "matchRule": "matchRule-24915315"
+            }
+          ]
+        },
+        {
+          "ID": "19547007-79c8-46f7-8ce7-d0741140b2f1",
+          "path": "path-19547007",
+          "method": "PATCH",
+          "operationId": "operationId-19547007",
+          "summary": "summary-19547007",
+          "responses": [
+            {
+              "ID": "46768864-3d7f-4162-aa84-dfd242aa7697",
+              "statusCode": 21,
+              "contentType": "contentType-4676886",
+              "body": "body-4676886",
+              "isTemplate": true,
+              "delayMs": 76,
+              "matchRule": "matchRule-4676886"
+            },
+            {
+              "ID": "4676887c-367d-4873-871b-4bae6d2c4a8d",
+              "statusCode": 33,
+              "contentType": "contentType-4676887",
+              "body": "body-4676887",
+              "isTemplate": false,
+              "delayMs": 8,
+              "matchRule": "matchRule-4676887"
+            }
+          ]
+        }
+      ],
+      "versions": [
+        {
+          "ID": "5832504a-423b-49a4-a1a6-57342ce119b4",
+          "revision": 1,
+          "configYaml": "configYaml-5832504",
+          "note": "note-5832504",
+          "createdAt": "2014-05-07T00:00:00.000Z",
+          "createdBy": "createdBy.3h0e0@example.org",
+          "modifiedAt": "2015-07-31T00:00:00.000Z",
+          "modifiedBy": "modifiedBy.3h0e0@example.com"
+        },
+        {
+          "ID": "5832505c-ec58-478b-87e7-7268567653a9",
+          "revision": 25,
+          "configYaml": "configYaml-5832505",
+          "note": "note-5832505",
+          "createdAt": "2022-05-17T00:00:00.000Z",
+          "createdBy": "createdBy.3h0e1@example.com",
+          "modifiedAt": "2021-10-18T00:00:00.000Z",
+          "modifiedBy": "modifiedBy.3h0e1@example.net"
+        }
+      ],
+      "createdAt": "2014-12-10T00:00:00.000Z",
+      "createdBy": "createdBy.4cee9@example.com",
+      "modifiedAt": "2003-03-19T00:00:00.000Z",
+      "modifiedBy": "modifiedBy.4cee9@example.org"
+    }
+  ],
+  "createdAt": "2017-11-05T00:00:00.000Z",
+  "createdBy": "createdBy.c9701@example.org",
+  "modifiedAt": "2000-10-20T00:00:00.000Z",
+  "modifiedBy": "modifiedBy.c9701@example.net"
+}
+
+
+### Projects
+# @name Projects_PATCH
+PATCH {{server}}/admin/Projects/20584369-7361-48bf-863d-d3a1ee767cf4
+Content-Type: application/json
+Authorization: Basic {{username}}:{{password}}
+
+{
+  "ID": "20584369-7361-48bf-863d-d3a1ee767cf4",
+  "slug": "slug-20584369",
+  "name": "name-20584369",
+  "description": "description-20584369",
+  "services": [
+    {
+      "ID": "72969925-dd7e-4673-b41d-973eb1ac4932",
+      "name": "name-7296992",
+      "protocol": "soap",
+      "source": "openapi",
+      "sourceUri": "sourceUri-7296992",
+      "basePath": "basePath-7296992",
+      "status": "draft",
+      "endpoints": [
+        {
+          "ID": "15251676-13d7-461d-b5ad-5b977bb9193f",
+          "path": "path-15251676",
+          "method": "POST",
+          "operationId": "operationId-15251676",
+          "summary": "summary-15251676",
+          "responses": [
+            {
+              "ID": "25293627-f00e-40e5-af93-e1a0fafb48da",
+              "statusCode": 73,
+              "contentType": "contentType-25293627",
+              "body": "body-25293627",
+              "isTemplate": false,
+              "delayMs": 58,
+              "matchRule": "matchRule-25293627"
+            },
+            {
+              "ID": "25293628-acee-4e3a-97cd-6869688136b8",
+              "statusCode": 61,
+              "contentType": "contentType-25293628",
+              "body": "body-25293628",
+              "isTemplate": true,
+              "delayMs": 21,
+              "matchRule": "matchRule-25293628"
+            }
+          ]
+        },
+        {
+          "ID": "15251677-20cf-4693-a415-eebdf810c8ee",
+          "path": "path-15251677",
+          "method": "PATCH",
+          "operationId": "operationId-15251677",
+          "summary": "summary-15251677",
+          "responses": [
+            {
+              "ID": "25168732-f362-41a9-b3f8-70c182f91158",
+              "statusCode": 66,
+              "contentType": "contentType-25168732",
+              "body": "body-25168732",
+              "isTemplate": true,
+              "delayMs": 44,
+              "matchRule": "matchRule-25168732"
+            },
+            {
+              "ID": "25168733-898d-4bba-976e-9df67648ea85",
+              "statusCode": 38,
+              "contentType": "contentType-25168733",
+              "body": "body-25168733",
+              "isTemplate": false,
+              "delayMs": 33,
+              "matchRule": "matchRule-25168733"
+            }
+          ]
+        }
+      ],
+      "versions": [
+        {
+          "ID": "74032078-eceb-457e-9363-6d6e08a99fdc",
+          "revision": 39,
+          "configYaml": "configYaml-7403207",
+          "note": "note-7403207",
+          "createdAt": "2012-01-28T00:00:00.000Z",
+          "createdBy": "createdBy.4eocn@example.org",
+          "modifiedAt": "2022-06-14T00:00:00.000Z",
+          "modifiedBy": "modifiedBy.4eocn@example.org"
+        },
+        {
+          "ID": "7403208b-29a6-437e-9a91-ecbcf2a8f180",
+          "revision": 56,
+          "configYaml": "configYaml-7403208",
+          "note": "note-7403208",
+          "createdAt": "2000-10-28T00:00:00.000Z",
+          "createdBy": "createdBy.4eoco@example.com",
+          "modifiedAt": "2006-07-05T00:00:00.000Z",
+          "modifiedBy": "modifiedBy.4eoco@example.com"
+        }
+      ],
+      "createdAt": "2017-11-03T00:00:00.000Z",
+      "createdBy": "createdBy.4cee8@example.org",
+      "modifiedAt": "2016-02-13T00:00:00.000Z",
+      "modifiedBy": "modifiedBy.4cee8@example.net"
+    },
+    {
+      "ID": "72969933-608c-4bf3-9aca-36c4785846f4",
+      "name": "name-7296993",
+      "protocol": "odata",
+      "source": "scratch",
+      "sourceUri": "sourceUri-7296993",
+      "basePath": "basePath-7296993",
+      "status": "draft",
+      "endpoints": [
+        {
+          "ID": "19547006-8ddd-41ba-a0a0-10b5eca62b2b",
+          "path": "path-19547006",
+          "method": "PUT",
+          "operationId": "operationId-19547006",
+          "summary": "summary-19547006",
+          "responses": [
+            {
+              "ID": "24915314-3927-4ff0-bc2e-fc6710fb39dc",
+              "statusCode": 9,
+              "contentType": "contentType-24915314",
+              "body": "body-24915314",
+              "isTemplate": true,
+              "delayMs": 35,
+              "matchRule": "matchRule-24915314"
+            },
+            {
+              "ID": "24915315-d0be-440f-85c4-b97e858b9edf",
+              "statusCode": 30,
+              "contentType": "contentType-24915315",
+              "body": "body-24915315",
+              "isTemplate": false,
+              "delayMs": 35,
+              "matchRule": "matchRule-24915315"
+            }
+          ]
+        },
+        {
+          "ID": "19547007-79c8-46f7-8ce7-d0741140b2f1",
+          "path": "path-19547007",
+          "method": "PATCH",
+          "operationId": "operationId-19547007",
+          "summary": "summary-19547007",
+          "responses": [
+            {
+              "ID": "46768864-3d7f-4162-aa84-dfd242aa7697",
+              "statusCode": 21,
+              "contentType": "contentType-4676886",
+              "body": "body-4676886",
+              "isTemplate": true,
+              "delayMs": 76,
+              "matchRule": "matchRule-4676886"
+            },
+            {
+              "ID": "4676887c-367d-4873-871b-4bae6d2c4a8d",
+              "statusCode": 33,
+              "contentType": "contentType-4676887",
+              "body": "body-4676887",
+              "isTemplate": false,
+              "delayMs": 8,
+              "matchRule": "matchRule-4676887"
+            }
+          ]
+        }
+      ],
+      "versions": [
+        {
+          "ID": "5832504a-423b-49a4-a1a6-57342ce119b4",
+          "revision": 1,
+          "configYaml": "configYaml-5832504",
+          "note": "note-5832504",
+          "createdAt": "2014-05-07T00:00:00.000Z",
+          "createdBy": "createdBy.3h0e0@example.org",
+          "modifiedAt": "2015-07-31T00:00:00.000Z",
+          "modifiedBy": "modifiedBy.3h0e0@example.com"
+        },
+        {
+          "ID": "5832505c-ec58-478b-87e7-7268567653a9",
+          "revision": 25,
+          "configYaml": "configYaml-5832505",
+          "note": "note-5832505",
+          "createdAt": "2022-05-17T00:00:00.000Z",
+          "createdBy": "createdBy.3h0e1@example.com",
+          "modifiedAt": "2021-10-18T00:00:00.000Z",
+          "modifiedBy": "modifiedBy.3h0e1@example.net"
+        }
+      ],
+      "createdAt": "2014-12-10T00:00:00.000Z",
+      "createdBy": "createdBy.4cee9@example.com",
+      "modifiedAt": "2003-03-19T00:00:00.000Z",
+      "modifiedBy": "modifiedBy.4cee9@example.org"
+    }
+  ],
+  "createdAt": "2017-11-05T00:00:00.000Z",
+  "createdBy": "createdBy.c9701@example.org",
+  "modifiedAt": "2000-10-20T00:00:00.000Z",
+  "modifiedBy": "modifiedBy.c9701@example.net"
+}
+
+
+### Projects
+# @name Projects_DELETE
+DELETE {{server}}/admin/Projects/20584369-7361-48bf-863d-d3a1ee767cf4
+Content-Type: application/json
+Authorization: Basic {{username}}:{{password}}
+
+
+### Services
+# @name Services_GET
+GET {{server}}/admin/Services
+Authorization: Basic {{username}}:{{password}}
+
+
+### Services
+# @name Services_POST
+POST {{server}}/admin/Services
+Content-Type: application/json
+Authorization: Basic {{username}}:{{password}}
+
+{
+  "ID": "72969925-dd7e-4673-b41d-973eb1ac4932",
+  "name": "name-7296992",
+  "protocol": "soap",
+  "source": "openapi",
+  "sourceUri": "sourceUri-7296992",
+  "basePath": "basePath-7296992",
+  "status": "draft",
+  "endpoints": [
+    {
+      "ID": "15251676-13d7-461d-b5ad-5b977bb9193f",
+      "path": "path-15251676",
+      "method": "POST",
+      "operationId": "operationId-15251676",
+      "summary": "summary-15251676",
+      "responses": [
+        {
+          "ID": "25293627-f00e-40e5-af93-e1a0fafb48da",
+          "statusCode": 73,
+          "contentType": "contentType-25293627",
+          "body": "body-25293627",
+          "isTemplate": false,
+          "delayMs": 58,
+          "matchRule": "matchRule-25293627"
+        },
+        {
+          "ID": "25293628-acee-4e3a-97cd-6869688136b8",
+          "statusCode": 61,
+          "contentType": "contentType-25293628",
+          "body": "body-25293628",
+          "isTemplate": true,
+          "delayMs": 21,
+          "matchRule": "matchRule-25293628"
+        }
+      ]
+    },
+    {
+      "ID": "15251677-20cf-4693-a415-eebdf810c8ee",
+      "path": "path-15251677",
+      "method": "PATCH",
+      "operationId": "operationId-15251677",
+      "summary": "summary-15251677",
+      "responses": [
+        {
+          "ID": "25168732-f362-41a9-b3f8-70c182f91158",
+          "statusCode": 66,
+          "contentType": "contentType-25168732",
+          "body": "body-25168732",
+          "isTemplate": true,
+          "delayMs": 44,
+          "matchRule": "matchRule-25168732"
+        },
+        {
+          "ID": "25168733-898d-4bba-976e-9df67648ea85",
+          "statusCode": 38,
+          "contentType": "contentType-25168733",
+          "body": "body-25168733",
+          "isTemplate": false,
+          "delayMs": 33,
+          "matchRule": "matchRule-25168733"
+        }
+      ]
+    }
+  ],
+  "versions": [
+    {
+      "ID": "74032078-eceb-457e-9363-6d6e08a99fdc",
+      "revision": 39,
+      "configYaml": "configYaml-7403207",
+      "note": "note-7403207",
+      "createdAt": "2012-01-28T00:00:00.000Z",
+      "createdBy": "createdBy.4eocn@example.org",
+      "modifiedAt": "2022-06-14T00:00:00.000Z",
+      "modifiedBy": "modifiedBy.4eocn@example.org"
+    },
+    {
+      "ID": "7403208b-29a6-437e-9a91-ecbcf2a8f180",
+      "revision": 56,
+      "configYaml": "configYaml-7403208",
+      "note": "note-7403208",
+      "createdAt": "2000-10-28T00:00:00.000Z",
+      "createdBy": "createdBy.4eoco@example.com",
+      "modifiedAt": "2006-07-05T00:00:00.000Z",
+      "modifiedBy": "modifiedBy.4eoco@example.com"
+    }
+  ],
+  "createdAt": "2017-11-03T00:00:00.000Z",
+  "createdBy": "createdBy.4cee8@example.org",
+  "modifiedAt": "2016-02-13T00:00:00.000Z",
+  "modifiedBy": "modifiedBy.4cee8@example.net"
+}
+
+
+### Services
+# @name Services_PATCH
+PATCH {{server}}/admin/Services/72969925-dd7e-4673-b41d-973eb1ac4932
+Content-Type: application/json
+Authorization: Basic {{username}}:{{password}}
+
+{
+  "ID": "72969925-dd7e-4673-b41d-973eb1ac4932",
+  "name": "name-7296992",
+  "protocol": "soap",
+  "source": "openapi",
+  "sourceUri": "sourceUri-7296992",
+  "basePath": "basePath-7296992",
+  "status": "draft",
+  "endpoints": [
+    {
+      "ID": "15251676-13d7-461d-b5ad-5b977bb9193f",
+      "path": "path-15251676",
+      "method": "POST",
+      "operationId": "operationId-15251676",
+      "summary": "summary-15251676",
+      "responses": [
+        {
+          "ID": "25293627-f00e-40e5-af93-e1a0fafb48da",
+          "statusCode": 73,
+          "contentType": "contentType-25293627",
+          "body": "body-25293627",
+          "isTemplate": false,
+          "delayMs": 58,
+          "matchRule": "matchRule-25293627"
+        },
+        {
+          "ID": "25293628-acee-4e3a-97cd-6869688136b8",
+          "statusCode": 61,
+          "contentType": "contentType-25293628",
+          "body": "body-25293628",
+          "isTemplate": true,
+          "delayMs": 21,
+          "matchRule": "matchRule-25293628"
+        }
+      ]
+    },
+    {
+      "ID": "15251677-20cf-4693-a415-eebdf810c8ee",
+      "path": "path-15251677",
+      "method": "PATCH",
+      "operationId": "operationId-15251677",
+      "summary": "summary-15251677",
+      "responses": [
+        {
+          "ID": "25168732-f362-41a9-b3f8-70c182f91158",
+          "statusCode": 66,
+          "contentType": "contentType-25168732",
+          "body": "body-25168732",
+          "isTemplate": true,
+          "delayMs": 44,
+          "matchRule": "matchRule-25168732"
+        },
+        {
+          "ID": "25168733-898d-4bba-976e-9df67648ea85",
+          "statusCode": 38,
+          "contentType": "contentType-25168733",
+          "body": "body-25168733",
+          "isTemplate": false,
+          "delayMs": 33,
+          "matchRule": "matchRule-25168733"
+        }
+      ]
+    }
+  ],
+  "versions": [
+    {
+      "ID": "74032078-eceb-457e-9363-6d6e08a99fdc",
+      "revision": 39,
+      "configYaml": "configYaml-7403207",
+      "note": "note-7403207",
+      "createdAt": "2012-01-28T00:00:00.000Z",
+      "createdBy": "createdBy.4eocn@example.org",
+      "modifiedAt": "2022-06-14T00:00:00.000Z",
+      "modifiedBy": "modifiedBy.4eocn@example.org"
+    },
+    {
+      "ID": "7403208b-29a6-437e-9a91-ecbcf2a8f180",
+      "revision": 56,
+      "configYaml": "configYaml-7403208",
+      "note": "note-7403208",
+      "createdAt": "2000-10-28T00:00:00.000Z",
+      "createdBy": "createdBy.4eoco@example.com",
+      "modifiedAt": "2006-07-05T00:00:00.000Z",
+      "modifiedBy": "modifiedBy.4eoco@example.com"
+    }
+  ],
+  "createdAt": "2017-11-03T00:00:00.000Z",
+  "createdBy": "createdBy.4cee8@example.org",
+  "modifiedAt": "2016-02-13T00:00:00.000Z",
+  "modifiedBy": "modifiedBy.4cee8@example.net"
+}
+
+
+### Services
+# @name Services_DELETE
+DELETE {{server}}/admin/Services/72969925-dd7e-4673-b41d-973eb1ac4932
+Content-Type: application/json
+Authorization: Basic {{username}}:{{password}}
+
+
+### Endpoints
+# @name Endpoints_GET
+GET {{server}}/admin/Endpoints
+Authorization: Basic {{username}}:{{password}}
+
+
+### Endpoints
+# @name Endpoints_POST
+POST {{server}}/admin/Endpoints
+Content-Type: application/json
+Authorization: Basic {{username}}:{{password}}
+
+{
+  "ID": "15251676-13d7-461d-b5ad-5b977bb9193f",
+  "path": "path-15251676",
+  "method": "POST",
+  "operationId": "operationId-15251676",
+  "summary": "summary-15251676",
+  "responses": [
+    {
+      "ID": "25293627-f00e-40e5-af93-e1a0fafb48da",
+      "statusCode": 73,
+      "contentType": "contentType-25293627",
+      "body": "body-25293627",
+      "isTemplate": false,
+      "delayMs": 58,
+      "matchRule": "matchRule-25293627"
+    },
+    {
+      "ID": "25293628-acee-4e3a-97cd-6869688136b8",
+      "statusCode": 61,
+      "contentType": "contentType-25293628",
+      "body": "body-25293628",
+      "isTemplate": true,
+      "delayMs": 21,
+      "matchRule": "matchRule-25293628"
+    }
+  ]
+}
+
+
+### Endpoints
+# @name Endpoints_PATCH
+PATCH {{server}}/admin/Endpoints/15251676-13d7-461d-b5ad-5b977bb9193f
+Content-Type: application/json
+Authorization: Basic {{username}}:{{password}}
+
+{
+  "ID": "15251676-13d7-461d-b5ad-5b977bb9193f",
+  "path": "path-15251676",
+  "method": "POST",
+  "operationId": "operationId-15251676",
+  "summary": "summary-15251676",
+  "responses": [
+    {
+      "ID": "25293627-f00e-40e5-af93-e1a0fafb48da",
+      "statusCode": 73,
+      "contentType": "contentType-25293627",
+      "body": "body-25293627",
+      "isTemplate": false,
+      "delayMs": 58,
+      "matchRule": "matchRule-25293627"
+    },
+    {
+      "ID": "25293628-acee-4e3a-97cd-6869688136b8",
+      "statusCode": 61,
+      "contentType": "contentType-25293628",
+      "body": "body-25293628",
+      "isTemplate": true,
+      "delayMs": 21,
+      "matchRule": "matchRule-25293628"
+    }
+  ]
+}
+
+
+### Endpoints
+# @name Endpoints_DELETE
+DELETE {{server}}/admin/Endpoints/15251676-13d7-461d-b5ad-5b977bb9193f
+Content-Type: application/json
+Authorization: Basic {{username}}:{{password}}
+
+
+### Responses
+# @name Responses_GET
+GET {{server}}/admin/Responses
+Authorization: Basic {{username}}:{{password}}
+
+
+### Responses
+# @name Responses_POST
+POST {{server}}/admin/Responses
+Content-Type: application/json
+Authorization: Basic {{username}}:{{password}}
+
+{
+  "ID": "25293627-f00e-40e5-af93-e1a0fafb48da",
+  "statusCode": 73,
+  "contentType": "contentType-25293627",
+  "body": "body-25293627",
+  "isTemplate": false,
+  "delayMs": 58,
+  "matchRule": "matchRule-25293627"
+}
+
+
+### Responses
+# @name Responses_PATCH
+PATCH {{server}}/admin/Responses/25293627-f00e-40e5-af93-e1a0fafb48da
+Content-Type: application/json
+Authorization: Basic {{username}}:{{password}}
+
+{
+  "ID": "25293627-f00e-40e5-af93-e1a0fafb48da",
+  "statusCode": 73,
+  "contentType": "contentType-25293627",
+  "body": "body-25293627",
+  "isTemplate": false,
+  "delayMs": 58,
+  "matchRule": "matchRule-25293627"
+}
+
+
+### Responses
+# @name Responses_DELETE
+DELETE {{server}}/admin/Responses/25293627-f00e-40e5-af93-e1a0fafb48da
+Content-Type: application/json
+Authorization: Basic {{username}}:{{password}}
+
+
+### ConfigVersions
+# @name ConfigVersions_GET
+GET {{server}}/admin/ConfigVersions
+Authorization: Basic {{username}}:{{password}}

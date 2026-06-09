@@ -1,0 +1,100 @@
+# Imposter Lab — control-plane (POC)
+
+Control-plane of a universal API-mock SaaS, built **SAP-idiomatic**: SAP CAP
+(Node.js, TypeScript) for the backend + a **Fiori Elements** UI (TypeScript,
+annotation-driven). It manages mock **Projects → Services → Endpoints →
+Responses**, generates a canonical **Imposter** configuration from them, and
+snapshots it as versions.
+
+> Design rationale lives in the repo root: `../SAAS-CAP-DESIGN.md` (§3.5 front
+> doctrine) and `../INVENTAIRE-IMPOSTER.md`.
+
+## Stack
+
+| Layer | Tech |
+|---|---|
+| Control plane | **CAP** `@sap/cds` 9, **TypeScript** (run via the standard `cds` CLI which auto-uses `tsx`) |
+| Model types | `@cap-js/cds-typer` → `@cds-models/` |
+| Front | **Fiori Elements** List Report / Object Page, **TypeScript**, served by `cds-plugin-ui5` (live TS→JS transpile) |
+| Front extension | a UI5 **custom control** (`ext/control/CodeEditor.ts`) wrapping the Monaco editor — the doctrine's "extension = component" |
+| Tests | `@cap-js/cds-test` + Node's native test runner (`node --test`) via `tsx` |
+| Mock engine | **Imposter** (native binary, co-container) — config generated here, served there |
+
+## Prerequisites
+
+```bash
+npm i -g @sap/cds-dk @sap/generator-fiori
+```
+
+## Run
+
+```bash
+npm install                 # server deps
+npm install --prefix app/admin   # Fiori app deps
+npm run watch-admin         # = cds watch --open admin-ui/index.html
+```
+
+- **Fiori app:** `http://localhost:4004/admin-ui/index.html`
+  (the UI is mounted by `cds-plugin-ui5`; the mount path is configured in
+  `package.json` → `cds.cds-plugin-ui5.modules.admin.mountPath`).
+- **OData service:** `http://localhost:4004/admin/` (`$metadata`, `Projects`, …).
+
+> ⚠️ `/admin/webapp/...` is CAP's **raw static** path and serves the
+> *untranspiled* TypeScript sources — it will not work. Always use the
+> `cds-plugin-ui5` mount `/admin-ui/`. This is the same convention as the
+> official `cap-sflight` sample (apps served under their own mount, not under a
+> `/webapp` path).
+
+Dev auth is `dummy` (no login); production uses XSUAA (`[production]` profile).
+Seed data (3 projects, 5 services, …) is loaded from `db/data/*.csv`.
+
+## Test
+
+```bash
+npm test          # unit (transform / config-writer / supervisor) + cds.test integration
+```
+
+All quality gates (the same the CI runs):
+
+```bash
+npx tsc --noEmit                                   # backend types
+npx tsc --noEmit --project app/admin/tsconfig.json # Fiori app types
+npx cds compile srv                                # model + UI annotations
+npx cds lint .                                     # ESLint (cds + typescript-eslint)
+npm test
+```
+
+**Rule:** the VS Code *Problems* panel must stay empty — these three commands
+(`tsc`, `cds compile`, `cds lint`) are exactly what feeds it.
+
+## Layout
+
+```
+db/schema.cds                Projects / Services / Endpoints / Responses / ConfigVersions
+db/data/*.csv                seed data
+srv/admin-service.cds        AdminService (OData V4) + bound actions
+srv/admin-service.ts         handlers: slug derivation, generateConfig, deploy, fork
+srv/lib/                     pure, golden-tested core:
+  openapi-to-imposter.ts       OpenAPI spec → Imposter config (+ partial-success report)
+  model-to-imposter.ts         DB model  → Imposter config
+  imposter-yaml.ts             YAML (de)serialisation
+  config-writer.ts             atomic config-dir writer + debounce + boot regeneration
+  supervisor.ts                Imposter child-process supervisor (injectable spawn)
+app/annotations.cds          @UI annotations driving the Fiori Elements UI
+app/admin/                   generated Fiori Elements app (TypeScript)
+  webapp/ext/control/CodeEditor.ts        Monaco-based custom control (graceful textarea fallback)
+  webapp/ext/fragment/DefinitionSection*  custom Object Page section using it
+test/                        unit + cds.test suites
+```
+
+## Notes / gotchas captured during the build
+
+- **TypeScript service impls** load under the standard `cds` CLI because `tsx`
+  is a dependency. Avoid **inline `type` imports** (`import { x, type Y }`) in
+  files cds loads — split them into a separate `import type {}` (cap-sflight
+  convention).
+- `cds-typer` regenerates a redundant `jsconfig.json`; it is disabled via
+  `cds.typer.js_config_path: false` (paths live in `tsconfig.json`).
+- Never name a CDS element `kind` (reserved by `cds-typer`).
+- The Fiori app is **not** ESLint-linted by the project config (root ESLint
+  ignores `app/admin/**`), matching cap-sflight; it is still type-checked.

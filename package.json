@@ -1,0 +1,63 @@
+{
+  "name": "poc",
+  "version": "1.0.0",
+  "dependencies": {
+    "@cap-js/console": "^1.0.0",
+    "@sap/cds": "^9",
+    "@sap/xssec": "^4",
+    "slugify": "^1.6.9",
+    "yaml": "^2.9.0"
+  },
+  "devDependencies": {
+    "@cap-js/cds-test": "^1",
+    "@cap-js/cds-typer": ">=0.1",
+    "@cap-js/cds-types": "^0.16.0",
+    "@cap-js/sqlite": "^2.4",
+    "@sap/cds-dk": "^9",
+    "@sap/eslint-plugin-cds": "^4",
+    "@types/node": "^24.0.0",
+    "cds-plugin-ui5": "^0.13.6",
+    "eslint": "^10",
+    "tsx": "^4",
+    "typescript": "^6.0.0",
+    "typescript-eslint": "^8.61.0"
+  },
+  "scripts": {
+    "start": "cds-serve",
+    "test": "CDS_TYPESCRIPT=true CDS_PLUGIN_UI5_LAZY_LOADING=true node --import tsx --test --test-force-exit \"test/**/*.test.ts\"",
+    "watch-admin": "cds watch --open admin-ui/index.html?sap-ui-xx-viewCache=false",
+    "watch": "cds watch"
+  },
+  "private": true,
+  "imports": {
+    "#cds-models/*": "./@cds-models/*/index.js"
+  },
+  "cds": {
+    "requires": {
+      "auth": "dummy",
+      "[production]": {
+        "auth": "xsuaa"
+      },
+      "connectivity": true,
+      "destinations": true,
+      "html5-repo": true,
+      "application-logging": true
+    },
+    "typer": {
+      "js_config_path": false
+    },
+    "cds-plugin-ui5": {
+      "modules": {
+        "admin": {
+          "mountPath": "/admin-ui"
+        }
+      }
+    }
+  },
+  "workspaces": [
+    "app/*"
+  ],
+  "sapux": [
+    "app/admin"
+  ]
+}

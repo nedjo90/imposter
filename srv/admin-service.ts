@@ -1,0 +1,201 @@
+import cds from '@sap/cds';
+import { join } from 'node:path';
+import slugify from 'slugify';
+import { buildConfigFromModel } from './lib/model-to-imposter.js';
+import type { EndpointRow } from './lib/model-to-imposter.js';
+import { toImposterYaml } from './lib/imposter-yaml.js';
+import { writeServiceConfig } from './lib/config-writer.js';
+
+const { SELECT, INSERT, UPDATE } = cds.ql;
+
+/** Root of the Imposter config-dir; DB is the source of truth, this is derived. */
+const CONFIG_ROOT = process.env.IMPOSTER_CONFIG_DIR ?? join(cds.root, '.imposter-config');
+
+/** A public mock slug for a service, derived deterministically from its name. */
+function serviceSlug(name: string): string {
+  return slugify(name, { lower: true, strict: true });
+}
+
+/** Extract the bound entity key (last path segment) from a request. */
+function keyOf(req: cds.Request): string {
+  const last = req.params[req.params.length - 1];
+  if (typeof last === 'string') return last;
+  const obj = last as Record<string, unknown> | undefined;
+  return String(obj?.ID ?? '');
+}
+
+interface ServiceRow {
+  ID: string;
+  name: string;
+  basePath?: string | null;
+}
+
+interface ResponseData {
+  statusCode?: number | null;
+  contentType?: string | null;
+  body?: string | null;
+  isTemplate?: boolean | null;
+  delayMs?: number | null;
+  matchRule?: string | null;
+}
+
+interface EndpointData {
+  ID: string;
+  operationId?: string | null;
+  method?: string | null;
+  path: string;
+  summary?: string | null;
+}
+
+export default class AdminService extends cds.ApplicationService {
+  override async init(): Promise<void> {
+    const { Projects, Services } = this.entities;
+
+    // Derive a shareable slug from the name when none was supplied.
+    this.before('CREATE', Projects, (req) => {
+      const data = req.data as { slug?: string; name?: string };
+      if (!data.slug && data.name) {
+        data.slug = slugify(data.name, { lower: true, strict: true });
+      }
+    });
+
+    this.on('generateConfig', Services, (req) => this.onGenerateConfig(req));
+    this.on('deploy', Services, (req) => this.onDeploy(req));
+    this.on('fork', Projects, (req) => this.onFork(req));
+
+    return super.init();
+  }
+
+  /** Read a service's endpoints with their first response, as plain rows. */
+  private async readEndpoints(serviceID: string): Promise<EndpointRow[]> {
+    const { Endpoints, Responses } = this.entities;
+    const eps = (await SELECT.from(Endpoints)
+      .where({ service_ID: serviceID })
+      .columns('ID', 'operationId', 'method', 'path')) as EndpointData[];
+
+    const result: EndpointRow[] = [];
+    for (const ep of eps) {
+      const responses = (await SELECT.from(Responses)
+        .where({ endpoint_ID: ep.ID })
+        .columns('statusCode', 'contentType', 'body')) as ResponseData[];
+      result.push({ operationId: ep.operationId, method: ep.method, path: ep.path, responses });
+    }
+    return result;
+  }
+
+  /** (Re)generate the canonical Imposter config and snapshot it as a version. */
+  private async onGenerateConfig(req: cds.Request): Promise<ServiceRow | undefined> {
+    const { Services, ConfigVersions } = this.entities;
+    const ID = keyOf(req);
+    const service = (await SELECT.one.from(Services, ID)) as ServiceRow | null;
+    if (!service) return req.reject(404, `Service ${ID} not found`);
+
+    const endpoints = await this.readEndpoints(ID);
+    const slug = serviceSlug(service.name);
+    const { config } = buildConfigFromModel(`/m/${slug}`, endpoints);
+    const yaml = toImposterYaml(config);
+
+    const last = (await SELECT.one
+      .from(ConfigVersions)
+      .where({ service_ID: ID })
+      .orderBy('revision desc')
+      .columns('revision')) as { revision: number } | null;
+    const revision = (last?.revision ?? 0) + 1;
+
+    await INSERT.into(ConfigVersions).entries({
+      service_ID: ID,
+      revision,
+      configYaml: yaml,
+      note: `generated (${endpoints.length} endpoints)`,
+    });
+
+    return (await SELECT.one.from(Services, ID)) as ServiceRow;
+  }
+
+  /** Write the generated config to the config-dir and mark the service live. */
+  private async onDeploy(req: cds.Request): Promise<ServiceRow | undefined> {
+    const { Services } = this.entities;
+    const ID = keyOf(req);
+    const service = (await SELECT.one.from(Services, ID)) as ServiceRow | null;
+    if (!service) return req.reject(404, `Service ${ID} not found`);
+
+    const endpoints = await this.readEndpoints(ID);
+    const slug = serviceSlug(service.name);
+    const { config, files } = buildConfigFromModel(`/m/${slug}`, endpoints);
+
+    await writeServiceConfig(CONFIG_ROOT, { slug, config, files });
+    await UPDATE.entity(Services, ID).with({ status: 'live' });
+
+    return (await SELECT.one.from(Services, ID)) as ServiceRow;
+  }
+
+  /** Deep-copy a project (with services → endpoints → responses) under a new slug. */
+  private async onFork(req: cds.Request): Promise<{ ID: string } | undefined> {
+    const { Projects, Services, Endpoints, Responses } = this.entities;
+    const ID = keyOf(req);
+    const { targetSlug } = req.data as { targetSlug?: string };
+    if (!targetSlug) return req.reject(400, 'targetSlug is required');
+
+    const project = (await SELECT.one.from(Projects, ID).columns('name', 'description')) as
+      | { name: string; description?: string | null }
+      | null;
+    if (!project) return req.reject(404, `Project ${ID} not found`);
+
+    const services = (await SELECT.from(Services)
+      .where({ project_ID: ID })
+      .columns('ID', 'name', 'protocol', 'source', 'sourceUri', 'basePath')) as Array<
+      ServiceRow & { protocol?: string; source?: string; sourceUri?: string | null }
+    >;
+
+    const servicesCopy = [];
+    for (const svc of services) {
+      const endpoints = (await SELECT.from(Endpoints)
+        .where({ service_ID: svc.ID })
+        .columns('ID', 'operationId', 'method', 'path', 'summary')) as EndpointData[];
+
+      const endpointsCopy = [];
+      for (const ep of endpoints) {
+        const responses = (await SELECT.from(Responses)
+          .where({ endpoint_ID: ep.ID })
+          .columns(
+            'statusCode',
+            'contentType',
+            'body',
+            'isTemplate',
+            'delayMs',
+            'matchRule',
+          )) as ResponseData[];
+        endpointsCopy.push({
+          operationId: ep.operationId,
+          method: ep.method,
+          path: ep.path,
+          summary: ep.summary,
+          responses: responses.map((r) => ({ ...r })),
+        });
+      }
+
+      servicesCopy.push({
+        name: svc.name,
+        protocol: svc.protocol,
+        source: svc.source,
+        sourceUri: svc.sourceUri,
+        basePath: svc.basePath,
+        status: 'draft',
+        endpoints: endpointsCopy,
+      });
+    }
+
+    await INSERT.into(Projects).entries({
+      slug: targetSlug,
+      name: `${project.name} (fork)`,
+      description: project.description,
+      services: servicesCopy,
+    });
+
+    const created = (await SELECT.one
+      .from(Projects)
+      .where({ slug: targetSlug })
+      .columns('ID')) as { ID: string } | null;
+    return created ?? undefined;
+  }
+}
