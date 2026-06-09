@@ -89,12 +89,12 @@
           "target": "List"
         },
         {
-          "pattern": "({key}):?query:",
+          "pattern": "Projects({key}):?query:",
           "name": "ObjectPage",
           "target": "ObjectPage"
         },
         {
-          "pattern": "({key})/services({key2}):?query:",
+          "pattern": "Projects({key})/services({key2}):?query:",
           "name": "ServicesObjectPage",
           "target": "ServicesObjectPage"
         }
@@ -106,10 +106,11 @@
           "name": "sap.fe.templates.ListReport",
           "options": {
             "settings": {
-              "contextPath": "/Projects",
+              "entitySet": "Projects",
               "variantManagement": "Page",
+              "initialLoad": "Enabled",
               "navigation": {
-                "": {
+                "Projects": {
                   "detail": {
                     "route": "ObjectPage"
                   }
@@ -132,7 +133,7 @@
           "options": {
             "settings": {
               "editableHeaderContent": false,
-              "contextPath": "/Projects",
+              "entitySet": "Projects",
               "navigation": {
                 "services": {
                   "detail": {
@@ -150,7 +151,7 @@
           "options": {
             "settings": {
               "editableHeaderContent": false,
-              "contextPath": "/Projects/services",
+              "entitySet": "Services",
               "content": {
                 "body": {
                   "sections": {
