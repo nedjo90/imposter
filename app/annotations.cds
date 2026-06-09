@@ -26,7 +26,12 @@ annotate AdminService.Projects with @(
       { $Type: 'UI.ReferenceFacet', ID: 'hfServices',  Target: '@UI.DataPoint#ServiceCount' },
       { $Type: 'UI.ReferenceFacet', ID: 'hfEndpoints', Target: '@UI.DataPoint#EndpointCount' }
     ],
-    SelectionFields: [ name, slug ],
+    SelectionFields: [ name, slug, modifiedAt ],
+    // U02/U08 — most-recently-changed first by default.
+    PresentationVariant: {
+      SortOrder      : [ { Property: modifiedAt, Descending: true } ],
+      Visualizations : [ '@UI.LineItem' ]
+    },
     LineItem: [
       { Value: name,          Label: 'Name' },
       { Value: slug,          Label: 'Slug' },
@@ -78,7 +83,12 @@ annotate AdminService.Services with @(
       Title         : { Value: name },
       Description   : { Value: protocol }
     },
-    SelectionFields: [ name, protocol, status, source ],
+    SelectionFields: [ name, protocol, status, source, modifiedAt ],
+    // U02/U08 — most-recently-changed first by default.
+    PresentationVariant: {
+      SortOrder      : [ { Property: modifiedAt, Descending: true } ],
+      Visualizations : [ '@UI.LineItem' ]
+    },
     // U37 — is the service ready to deploy?
     DataPoint #Deployable: { Value: deployableText, Criticality: deployableCriticality, Title: 'Deployable' },
     // U19 — status + deployability as header KPIs on the Service Object Page.
@@ -124,7 +134,8 @@ annotate AdminService.Services with @(
         { Value: source },
         { Value: sourceUri },
         { Value: basePath },
-        { Value: status }
+        { Value: status },
+        { Value: apiKey }   // U16 — the per-service API key, editable
       ]
     }
   }
@@ -135,6 +146,8 @@ annotate AdminService.Services with @(
   sourceUri @title: 'Source URI';
   basePath @title: 'Base path';
   status   @title: 'Status'   @Common.ValueListWithFixedValues;  // U01
+  apiKey   @title: 'API key';                                    // U16
+  csn      @readonly;                                            // U16 — derived, not hand-edited
   // U14 — show the parent project's name, never its UUID.
   project  @Common.Text: project.name  @Common.TextArrangement: #TextOnly;
 };
@@ -209,7 +222,7 @@ annotate AdminService.Responses with @(
     LineItem: [
       { Value: statusCode,  Label: 'Status', Criticality: statusCriticality }, // U05/U28
       { Value: contentType, Label: 'Content-Type' },
-      { Value: delayMs,     Label: 'Delay (ms)' },
+      { Value: delayMs,     Label: 'Delay (ms)', Criticality: delayCriticality }, // U15
       { Value: isTemplate,  Label: 'Template' },
       // U28 — contextual authoring actions.
       { $Type: 'UI.DataFieldForAction', Action: 'AdminService.duplicate',       Label: 'Duplicate' },
