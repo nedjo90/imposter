@@ -23,7 +23,13 @@ function buildDocument(spec: string): string {
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <link rel="stylesheet" href="${SWAGGER_CSS}">
-  <style>html,body{margin:0;padding:0;background:#fff} .imp-msg{font-family:sans-serif;padding:1rem;color:#555}</style>
+  <style>
+    html,body{margin:0;padding:0;background:#fff}
+    .imp-msg{font-family:sans-serif;padding:1rem;color:#555}
+    /* use the full iframe width instead of Swagger UI's centred max-width */
+    .swagger-ui .wrapper{max-width:100%!important;padding:0 24px!important}
+    .swagger-ui .information-container .info{margin:16px 0}
+  </style>
 </head>
 <body>
   <div id="swagger-ui"><p class="imp-msg">Loading API reference…</p></div>

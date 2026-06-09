@@ -2,7 +2,7 @@
     xmlns:core="sap.ui.core"
     xmlns="sap.m"
     xmlns:editor="imposter.lab.admin.ext.control">
-    <VBox core:require="{ SpecHandler: 'imposter/lab/admin/ext/fragment/OpenApiSource' }">
+    <VBox width="100%" core:require="{ SpecHandler: 'imposter/lab/admin/ext/fragment/OpenApiSource' }">
         <OverflowToolbar>
             <Label text="Edit the OpenAPI document, then Apply to re-derive the endpoints"/>
             <ToolbarSpacer/>
@@ -12,6 +12,6 @@
                 icon="sap-icon://accept"
                 press="SpecHandler.onApplySpec"/>
         </OverflowToolbar>
-        <editor:CodeEditor value="{spec}" editable="true" language="json" height="420px"/>
+        <editor:CodeEditor value="{spec}" editable="true" language="json" height="72vh"/>
     </VBox>
 </core:FragmentDefinition>
