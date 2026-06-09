@@ -107,6 +107,7 @@ annotate AdminService.Services with @(
       { Value: status,        Label: 'Status', Criticality: statusCriticality },
       { Value: endpointCount, Label: 'Endpoints' },       // U04
       { Value: currentRevision, Label: 'Revision' },      // U04
+      { $Type: 'UI.DataFieldForAnnotation', Target: '@UI.DataPoint#Coverage',   Label: 'Coverage' },   // U35/U36
       { $Type: 'UI.DataFieldForAnnotation', Target: '@UI.DataPoint#Deployable', Label: 'Deployable' }, // U37
       { Value: modifiedAt,    Label: 'Modified' },         // U02
       { $Type: 'UI.DataFieldForAction', Action: 'AdminService.generateConfig', Label: 'Generate config' },
