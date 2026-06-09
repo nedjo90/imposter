@@ -49,7 +49,8 @@
       "libs": {
         "sap.m": {},
         "sap.ui.core": {},
-        "sap.fe.templates": {}
+        "sap.fe.templates": {},
+        "sap.suite.ui.microchart": {}
       }
     },
     "contentDensities": {
@@ -147,6 +148,15 @@
                       "visible": true,
                       "enabled": true,
                       "text": "Import spec"
+                    }
+                  },
+                  "columns": {
+                    "StatusMixCol": {
+                      "header": "Status mix",
+                      "template": "imposter.lab.admin.ext.fragment.StatusMixColumn",
+                      "availability": "Default",
+                      "width": "7rem",
+                      "horizontalAlign": "Center"
                     }
                   }
                 }

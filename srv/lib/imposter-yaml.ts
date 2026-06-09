@@ -1,8 +1,9 @@
 import YAML from 'yaml';
 import type { ImposterConfig, OpenApiSpec } from './types.js';
+import type { SoapConfig } from './wsdl-to-imposter.js';
 
-/** Serialise a canonical Imposter config to deterministic YAML. */
-export function toImposterYaml(config: ImposterConfig): string {
+/** Serialise a canonical Imposter config (REST or SOAP) to deterministic YAML. */
+export function toImposterYaml(config: ImposterConfig | SoapConfig): string {
   return YAML.stringify(config, { indent: 2 });
 }
 

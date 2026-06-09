@@ -18,6 +18,14 @@ annotate AdminService.Projects with @(
       Criticality: healthCriticality,
       Title      : 'Health'
     },
+    // U17 — KPI tiles in the Project Object Page header.
+    DataPoint #ServiceCount:  { Value: serviceCount,  Title: 'Services' },
+    DataPoint #EndpointCount: { Value: endpointCount, Title: 'Endpoints' },
+    HeaderFacets: [
+      { $Type: 'UI.ReferenceFacet', ID: 'hfHealth',    Target: '@UI.DataPoint#Health' },
+      { $Type: 'UI.ReferenceFacet', ID: 'hfServices',  Target: '@UI.DataPoint#ServiceCount' },
+      { $Type: 'UI.ReferenceFacet', ID: 'hfEndpoints', Target: '@UI.DataPoint#EndpointCount' }
+    ],
     SelectionFields: [ name, slug ],
     LineItem: [
       { Value: name,          Label: 'Name' },
@@ -50,7 +58,12 @@ extend projection AdminService.Projects with {
   virtual null as serviceCount      : Integer @title: 'Services'  @Core.Computed,
   virtual null as endpointCount     : Integer @title: 'Endpoints' @Core.Computed,
   virtual null as healthCriticality : Integer @Core.Computed,
-  virtual null as healthText        : String  @title: 'Health'    @Core.Computed
+  virtual null as healthText        : String  @title: 'Health'    @Core.Computed,
+  // U04 lot L — status mix for the Harvey-Ball micro-chart.
+  virtual null as live  : Integer @Core.Computed,
+  virtual null as draft : Integer @Core.Computed,
+  virtual null as error : Integer @Core.Computed,
+  virtual null as total : Integer @Core.Computed
 }
 
 //
@@ -68,6 +81,12 @@ annotate AdminService.Services with @(
     SelectionFields: [ name, protocol, status, source ],
     // U37 — is the service ready to deploy?
     DataPoint #Deployable: { Value: deployableText, Criticality: deployableCriticality, Title: 'Deployable' },
+    // U19 — status + deployability as header KPIs on the Service Object Page.
+    DataPoint #Status: { Value: status, Criticality: statusCriticality, Title: 'Status' },
+    HeaderFacets: [
+      { $Type: 'UI.ReferenceFacet', ID: 'hfStatus',     Target: '@UI.DataPoint#Status' },
+      { $Type: 'UI.ReferenceFacet', ID: 'hfDeployable', Target: '@UI.DataPoint#Deployable' }
+    ],
     LineItem: [
       { Value: name,          Label: 'Name' },
       { Value: protocol,      Label: 'Protocol' },
@@ -94,8 +113,9 @@ annotate AdminService.Services with @(
       SelectOptions: [ { $Type: 'UI.SelectOptionType', PropertyName: status, Ranges: [ { Sign: #I, Option: #EQ, Low: 'error' } ] } ]
     },
     Facets: [
-      { $Type: 'UI.ReferenceFacet', ID: 'General',   Label: 'General',   Target: '@UI.FieldGroup#General' },
-      { $Type: 'UI.ReferenceFacet', ID: 'Endpoints', Label: 'Endpoints', Target: 'endpoints/@UI.LineItem' }
+      { $Type: 'UI.ReferenceFacet', ID: 'General',   Label: 'General',        Target: '@UI.FieldGroup#General' },
+      { $Type: 'UI.ReferenceFacet', ID: 'Endpoints', Label: 'Endpoints',      Target: 'endpoints/@UI.LineItem' },
+      { $Type: 'UI.ReferenceFacet', ID: 'Versions',  Label: 'Config versions', Target: 'versions/@UI.LineItem' } // U34
     ],
     FieldGroup #General: {
       Data: [
@@ -241,12 +261,23 @@ extend projection AdminService.Responses with {
 // ─── ConfigVersions — U12: an immutable audit snapshot ───────────────────────
 //
 annotate AdminService.ConfigVersions with @(
+  UI: {
+    // U34 — visible revision history on the Service Object Page.
+    LineItem: [
+      { Value: revision,  Label: 'Revision' },
+      { Value: note,      Label: 'Note' },
+      { Value: createdAt, Label: 'Created' }
+    ]
+  },
   Capabilities: {
     InsertRestrictions: { Insertable: false },
     UpdateRestrictions: { Updatable: false },
     DeleteRestrictions: { Deletable: false }
   }
-);
+) {
+  revision @title: 'Revision';
+  note     @title: 'Note';
+};
 
 //
 // ─── Services: actions on the Object Page header ─────────────────────────────

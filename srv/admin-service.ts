@@ -11,6 +11,7 @@ import type { CsnLike } from './lib/edmx.js';
 import { detectSpecKind } from './lib/detect.js';
 import { errorBody, errorContentType, errorMatchRule } from './lib/error-templates.js';
 import { parseWsdl, wsdlToOpenApi } from './lib/wsdl-to-openapi.js';
+import { buildSoapConfig } from './lib/wsdl-to-imposter.js';
 
 const { SELECT, INSERT, UPDATE } = cds.ql;
 
@@ -37,6 +38,20 @@ interface ServiceRow {
   apiKey?: string | null;
   status?: string | null;
   statusCriticality?: number;
+  protocol?: string | null;
+  wsdl?: string | null;
+}
+
+/** Build the Imposter config for a service, branching REST vs SOAP. */
+function buildServiceConfig(
+  slug: string,
+  service: ServiceRow,
+  endpoints: EndpointRow[],
+): { config: ReturnType<typeof buildConfigFromModel>['config'] | ReturnType<typeof buildSoapConfig>['config']; files: ReturnType<typeof buildConfigFromModel>['files'] } {
+  if (service.protocol === 'soap' && service.wsdl) {
+    return buildSoapConfig(slug, service.wsdl);
+  }
+  return buildConfigFromModel(`/m/${slug}`, endpoints, { apiKey: service.apiKey });
 }
 
 /** Map a service status to its UI criticality (1 red / 2 yellow / 3 green). */
@@ -177,7 +192,11 @@ export default class AdminService extends cds.ApplicationService {
     const { Services, Endpoints } = this.entities;
     const list = Array.isArray(rows) ? rows : [rows];
     for (const row of list) {
-      const p = row as { ID?: string; serviceCount?: number; endpointCount?: number; healthCriticality?: number; healthText?: string };
+      const p = row as {
+        ID?: string; serviceCount?: number; endpointCount?: number;
+        healthCriticality?: number; healthText?: string;
+        live?: number; draft?: number; error?: number; total?: number;
+      };
       if (!p?.ID) continue;
       const svcs = (await SELECT.from(Services).where({ project_ID: p.ID }).columns('ID', 'status')) as Array<{ ID: string; status?: string }>;
       p.serviceCount = svcs.length;
@@ -189,6 +208,11 @@ export default class AdminService extends cds.ApplicationService {
       const errored = svcs.filter((s) => s.status === 'error').length;
       p.healthCriticality = errored > 0 ? 1 : svcs.length > 0 && live === svcs.length ? 3 : 2;
       p.healthText = `${live}/${svcs.length} live`;
+      // U04 lot L — status mix for the micro-chart.
+      p.live = live;
+      p.error = errored;
+      p.draft = svcs.length - live - errored;
+      p.total = svcs.length;
     }
   }
 
@@ -244,7 +268,7 @@ export default class AdminService extends cds.ApplicationService {
 
     const endpoints = await this.readEndpoints(ID);
     const slug = serviceSlug(service.name);
-    const { config } = buildConfigFromModel(`/m/${slug}`, endpoints, { apiKey: service.apiKey });
+    const { config } = buildServiceConfig(slug, service, endpoints);
     const yaml = toImposterYaml(config);
 
     const last = (await SELECT.one
@@ -275,7 +299,7 @@ export default class AdminService extends cds.ApplicationService {
 
     const endpoints = await this.readEndpoints(ID);
     const slug = serviceSlug(service.name);
-    const { config, files } = buildConfigFromModel(`/m/${slug}`, endpoints, { apiKey: service.apiKey });
+    const { config, files } = buildServiceConfig(slug, service, endpoints);
 
     await writeServiceConfig(CONFIG_ROOT, { slug, config, files });
     await UPDATE.entity(Services, ID).with({ status: 'live' });

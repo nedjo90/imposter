@@ -64,6 +64,18 @@ describe('AdminService — SOAP/WSDL support', () => {
     expect(svc.wsdl).to.include('PetSvc');
   });
 
+  it('generateConfig produces an Imposter SOAP config (plugin: soap) for a WSDL service', async () => {
+    const created = (await POST('/admin/importWsdl', { name: 'Gen SOAP', wsdl: bankWsdl })).data as ImportRes;
+    await POST(`/admin/Services(${created.serviceId})/AdminService.generateConfig`, {});
+    const versions = (await GET(`/admin/ConfigVersions?$filter=service_ID eq ${created.serviceId}&$select=configYaml,revision`)).data;
+    expect(versions.value).to.have.lengthOf(1);
+    const yaml = versions.value[0].configYaml as string;
+    expect(yaml).to.include('plugin: soap');
+    expect(yaml).to.include('wsdlFile');
+    expect(yaml).to.include('getBalance');
+    expect(yaml).to.include('transfer');
+  });
+
   it('rejects a WSDL with no operations', async () => {
     let rejected = false;
     try {

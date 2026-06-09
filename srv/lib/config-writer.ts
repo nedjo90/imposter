@@ -12,6 +12,7 @@ import { mkdir, writeFile, rename, rm } from 'node:fs/promises';
 import { join, dirname } from 'node:path';
 import { toImposterYaml } from './imposter-yaml.js';
 import type { ImposterConfig, ResponseFile } from './types.js';
+import type { SoapConfig } from './wsdl-to-imposter.js';
 
 let tmpCounter = 0;
 
@@ -25,7 +26,7 @@ async function atomicWrite(filePath: string, content: string): Promise<void> {
 
 export interface ServiceConfigInput {
   slug: string;
-  config: ImposterConfig;
+  config: ImposterConfig | SoapConfig;
   files: ResponseFile[];
 }
 
