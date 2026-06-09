@@ -196,9 +196,13 @@ export default class AdminService extends cds.ApplicationService {
     const { Endpoints, Responses, ConfigVersions } = this.entities;
     const list = Array.isArray(rows) ? rows : [rows];
     for (const row of list) {
-      const s = row as { ID?: string; status?: string; statusCriticality?: number; endpointCount?: number; responseCount?: number; currentRevision?: number };
+      const s = row as {
+        ID?: string; status?: string; statusCriticality?: number;
+        endpointCount?: number; responseCount?: number; currentRevision?: number;
+        deployable?: boolean; deployableText?: string; deployableCriticality?: number;
+      };
       if (!s?.ID) continue;
-      s.statusCriticality = s.status === 'live' ? 3 : s.status === 'error' ? 1 : 2;
+      s.statusCriticality = statusCriticalityOf(s.status);
       const eps = (await SELECT.from(Endpoints).where({ service_ID: s.ID }).columns('ID')) as Array<{ ID: string }>;
       s.endpointCount = eps.length;
       const epIds = eps.map((e) => e.ID);
@@ -207,6 +211,10 @@ export default class AdminService extends cds.ApplicationService {
         : 0;
       const last = (await SELECT.one.from(ConfigVersions).where({ service_ID: s.ID }).orderBy('revision desc').columns('revision')) as { revision?: number } | null;
       s.currentRevision = last?.revision ?? 0;
+      // U37/U20 — a service is deployable once it has at least one endpoint.
+      s.deployable = (s.endpointCount ?? 0) > 0;
+      s.deployableText = s.deployable ? 'Ready to deploy' : 'Add endpoints first';
+      s.deployableCriticality = s.deployable ? 3 : 2;
     }
   }
 

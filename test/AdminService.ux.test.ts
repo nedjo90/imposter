@@ -120,6 +120,26 @@ describe('AdminService — UX features (U28 actions, U04 counts, U05/U22 critica
     expect(deployed.statusCriticality).to.equal(3);
   });
 
+  it('U37/U20: a service is deployable only once it has endpoints', async () => {
+    // no endpoints yet
+    const project = (await POST('/admin/Projects', { name: 'Deployability' })).data as Row;
+    const svc = (await POST('/admin/Services', { name: 'empty svc', protocol: 'rest', project_ID: project.ID })).data as Row;
+    const before = (await GET(`/admin/Services(${svc.ID})?$select=deployable,deployableText,deployableCriticality`)).data as {
+      deployable: boolean; deployableText: string; deployableCriticality: number;
+    };
+    expect(before.deployable).to.equal(false);
+    expect(before.deployableText).to.equal('Add endpoints first');
+    expect(before.deployableCriticality).to.equal(2);
+    // add an endpoint → becomes deployable
+    await POST('/admin/Endpoints', { path: '/x', method: 'GET', service_ID: svc.ID });
+    const after = (await GET(`/admin/Services(${svc.ID})?$select=deployable,deployableText,deployableCriticality`)).data as {
+      deployable: boolean; deployableText: string; deployableCriticality: number;
+    };
+    expect(after.deployable).to.equal(true);
+    expect(after.deployableText).to.equal('Ready to deploy');
+    expect(after.deployableCriticality).to.equal(3);
+  });
+
   it('U05/U22: Responses expose statusCriticality and delayCriticality virtuals', async () => {
     const t = await seedTree('Crit');
     // FE co-selects the source fields (statusCode/delayMs/fail) with the

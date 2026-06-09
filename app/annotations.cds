@@ -66,6 +66,8 @@ annotate AdminService.Services with @(
       Description   : { Value: protocol }
     },
     SelectionFields: [ name, protocol, status, source ],
+    // U37 — is the service ready to deploy?
+    DataPoint #Deployable: { Value: deployableText, Criticality: deployableCriticality, Title: 'Deployable' },
     LineItem: [
       { Value: name,          Label: 'Name' },
       { Value: protocol,      Label: 'Protocol' },
@@ -73,6 +75,7 @@ annotate AdminService.Services with @(
       { Value: status,        Label: 'Status', Criticality: statusCriticality },
       { Value: endpointCount, Label: 'Endpoints' },       // U04
       { Value: currentRevision, Label: 'Revision' },      // U04
+      { $Type: 'UI.DataFieldForAnnotation', Target: '@UI.DataPoint#Deployable', Label: 'Deployable' }, // U37
       { Value: modifiedAt,    Label: 'Modified' },         // U02
       { $Type: 'UI.DataFieldForAction', Action: 'AdminService.generateConfig', Label: 'Generate config' },
       { $Type: 'UI.DataFieldForAction', Action: 'AdminService.deploy',         Label: 'Deploy' }
@@ -124,7 +127,11 @@ extend projection AdminService.Services with {
   virtual null as statusCriticality : Integer @Core.Computed,
   virtual null as endpointCount     : Integer @title: 'Endpoints' @Core.Computed,
   virtual null as responseCount     : Integer @title: 'Responses' @Core.Computed,
-  virtual null as currentRevision   : Integer @title: 'Revision'  @Core.Computed
+  virtual null as currentRevision   : Integer @title: 'Revision'  @Core.Computed,
+  // U37/U20 — deployability (populated after READ).
+  virtual null as deployable            : Boolean @Core.Computed,
+  virtual null as deployableText        : String  @title: 'Deployable' @Core.Computed,
+  virtual null as deployableCriticality : Integer @Core.Computed
 }
 
 //
@@ -254,6 +261,12 @@ annotate AdminService.Services with @(
 // U25 — after deploy/generateConfig, re-fetch status + its (after-READ) criticality
 // so the row's colour flips live, without a manual refresh.
 annotate AdminService.Services with actions {
-  deploy         @(Common.SideEffects #onDeploy : { TargetProperties : [ '_it/status', '_it/statusCriticality' ] });
-  generateConfig @(Common.SideEffects #onGen    : { TargetProperties : [ '_it/status', '_it/statusCriticality' ] });
+  deploy @(
+    Core.OperationAvailable : deployable,  // U20 — disabled until deployable
+    Common.SideEffects #onDeploy : { TargetProperties : [ '_it/status', '_it/statusCriticality' ] }
+  );
+  generateConfig @(
+    Core.OperationAvailable : deployable,  // U20
+    Common.SideEffects #onGen : { TargetProperties : [ '_it/status', '_it/statusCriticality', '_it/currentRevision' ] }
+  );
 };
