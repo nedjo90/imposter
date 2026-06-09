@@ -328,6 +328,16 @@ annotate AdminService.Services with @(
   ]
 );
 
+// U07 — QuickView popovers (hover/click a Service or Project for a summary card).
+annotate AdminService.Services with @(
+  UI.QuickViewFacets: [ { $Type: 'UI.ReferenceFacet', ID: 'svcQV', Target: '@UI.FieldGroup#QuickView' } ],
+  UI.FieldGroup #QuickView: { Data: [ { Value: name }, { Value: protocol }, { Value: status }, { Value: basePath } ] }
+);
+annotate AdminService.Projects with @(
+  UI.QuickViewFacets: [ { $Type: 'UI.ReferenceFacet', ID: 'projQV', Target: '@UI.FieldGroup#QuickView' } ],
+  UI.FieldGroup #QuickView: { Data: [ { Value: name }, { Value: slug }, { Value: healthText } ] }
+);
+
 // U25 — after deploy/generateConfig, re-fetch status + its (after-READ) criticality
 // so the row's colour flips live, without a manual refresh.
 annotate AdminService.Services with actions {
