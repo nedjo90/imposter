@@ -64,8 +64,22 @@ service AdminService @(path: '/admin', requires: 'authenticated-user') {
   action importEdmx(name : String, edmx : LargeString) returns ImportResult;
 
   /**
+   * Import a WSDL (SOAP) document: create a project + SOAP service, store the
+   * WSDL and derive one endpoint per operation. `imported` carries the operation
+   * count.
+   */
+  action importWsdl(name : String, wsdl : LargeString) returns ImportResult;
+
+  /**
+   * Convert a WSDL to an OpenAPI document (for the Swagger viewer). Pure, no
+   * side effects, but modelled as an action so the WSDL travels in the request
+   * body (used for the live preview while editing the WSDL).
+   */
+  action convertWsdlToOpenApi(wsdl : LargeString) returns LargeString;
+
+  /**
    * "Drop anything" entry point: sniff the content (OpenAPI/Swagger vs OData
-   * EDMX) and import accordingly.
+   * EDMX vs WSDL/SOAP) and import accordingly.
    */
   action importSpec(name : String, content : LargeString) returns ImportResult;
 }

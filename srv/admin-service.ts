@@ -10,6 +10,7 @@ import { importEdmx as edmxToCsn, entitiesOf } from './lib/edmx.js';
 import type { CsnLike } from './lib/edmx.js';
 import { detectSpecKind } from './lib/detect.js';
 import { errorBody, errorContentType, errorMatchRule } from './lib/error-templates.js';
+import { parseWsdl, wsdlToOpenApi } from './lib/wsdl-to-openapi.js';
 
 const { SELECT, INSERT, UPDATE } = cds.ql;
 
@@ -86,6 +87,8 @@ export default class AdminService extends cds.ApplicationService {
     this.on('fork', Projects, (req) => this.onFork(req));
     this.on('importOpenApi', (req) => this.onImportOpenApi(req));
     this.on('importEdmx', (req) => this.onImportEdmx(req));
+    this.on('importWsdl', (req) => this.onImportWsdl(req));
+    this.on('convertWsdlToOpenApi', (req) => this.onConvertWsdlToOpenApi(req));
     this.on('importSpec', (req) => this.onImportSpec(req));
 
     // U28 — contextual actions on Responses.
@@ -451,8 +454,9 @@ export default class AdminService extends cds.ApplicationService {
 
     const kind = detectSpecKind(content);
     if (kind === 'edmx') return this.send('importEdmx', { name, edmx: content }) as Promise<ImportResult>;
+    if (kind === 'wsdl') return this.send('importWsdl', { name, wsdl: content }) as Promise<ImportResult>;
     if (kind === 'openapi') return this.send('importOpenApi', { name, spec: content }) as Promise<ImportResult>;
-    return req.reject(400, 'Unrecognised document — expected OpenAPI/Swagger or OData EDMX');
+    return req.reject(400, 'Unrecognised document — expected OpenAPI/Swagger, OData EDMX or WSDL/SOAP');
   }
 
   /**
@@ -501,6 +505,65 @@ export default class AdminService extends cds.ApplicationService {
       imported: entities.length,
       skipped: 0,
     };
+  }
+
+  /**
+   * Import a WSDL: create a project + SOAP service, store the WSDL and derive
+   * one endpoint per operation (reusing the in-house, license-clean parser).
+   */
+  private async onImportWsdl(req: cds.Request): Promise<ImportResult | undefined> {
+    const { Projects, Services } = this.entities;
+    const { name, wsdl } = req.data as { name?: string; wsdl?: string };
+    if (!name || !wsdl) return req.reject(400, 'Both "name" and "wsdl" are required');
+
+    const info = parseWsdl(wsdl);
+    if (info.operations.length === 0) return req.reject(400, 'The WSDL has no SOAP operations');
+
+    const slug = await this.uniqueSlug(slugify(name, { lower: true, strict: true }));
+    const ct = info.soapVersion === '1.2' ? 'application/soap+xml' : 'text/xml';
+    const endpoints = info.operations.map((op) => ({
+      operationId: op.name,
+      method: 'POST',
+      path: info.path,
+      summary: `SOAP operation ${op.name}`,
+      responses: [
+        {
+          statusCode: 200,
+          contentType: ct,
+          body: '',
+          matchRule: JSON.stringify({ operation: op.name, soapAction: op.soapAction ?? null }),
+        },
+      ],
+    }));
+
+    await INSERT.into(Projects).entries({
+      slug,
+      name,
+      description: `Imported from WSDL — ${info.operations.length} operation(s)`,
+      services: [
+        { name, protocol: 'soap', source: 'wsdl', basePath: info.path, status: 'draft', wsdl, endpoints },
+      ],
+    });
+
+    const project = (await SELECT.one.from(Projects).where({ slug }).columns('ID')) as { ID: string } | null;
+    const service = (await SELECT.one.from(Services).where({ project_ID: project?.ID }).columns('ID')) as { ID: string } | null;
+    return {
+      projectId: project?.ID ?? '',
+      serviceId: service?.ID ?? '',
+      imported: info.operations.length,
+      skipped: 0,
+    };
+  }
+
+  /** Convert a WSDL → OpenAPI (Swagger viewer); pure, used for the live preview. */
+  private onConvertWsdlToOpenApi(req: cds.Request): string {
+    const { wsdl } = req.data as { wsdl?: string };
+    if (!wsdl) return '{}';
+    try {
+      return JSON.stringify(wsdlToOpenApi(wsdl));
+    } catch {
+      return JSON.stringify({ openapi: '3.0.0', info: { title: 'Invalid WSDL', version: '1.0.0' }, paths: {} });
+    }
   }
 
   /** Ensure the project slug is unique by appending -2, -3, … if needed. */

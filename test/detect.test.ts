@@ -25,11 +25,13 @@ test('handles empty / whitespace-only input', () => {
   assert.equal(detectSpecKind('   \n\t  '), 'unknown');
 });
 
-test('a WSDL/SOAP document is not misclassified as EDMX or OpenAPI', () => {
-  const wsdl =
+test('detects a WSDL/SOAP document (1.1 and 2.0)', () => {
+  const wsdl11 =
     '<?xml version="1.0"?>\n<wsdl:definitions xmlns:wsdl="http://schemas.xmlsoap.org/wsdl/">' +
     '<wsdl:service name="X"/></wsdl:definitions>';
-  assert.equal(detectSpecKind(wsdl), 'unknown');
+  assert.equal(detectSpecKind(wsdl11), 'wsdl');
+  const wsdl20 = '<description xmlns="http://www.w3.org/ns/wsdl"><service/></description>';
+  assert.equal(detectSpecKind(wsdl20), 'wsdl');
 });
 
 test('detects OpenAPI even with leading whitespace / BOM-like padding and YAML comments', () => {

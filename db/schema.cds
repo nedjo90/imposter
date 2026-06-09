@@ -21,6 +21,7 @@ entity Services : cuid, managed {
   status    : Status default #draft;
   apiKey    : String(200); // when set, the mock is gated behind this API key
   spec      : LargeString;  // REST services: the original OpenAPI/Swagger document
+  wsdl      : LargeString;  // SOAP services: the original WSDL (source of truth)
   edmx      : LargeString;  // OData services: the uploaded EDMX (source of truth)
   csn       : LargeString;  // OData services: converted CSN, persisted at ingestion
   endpoints : Composition of many Endpoints      on endpoints.service = $self;

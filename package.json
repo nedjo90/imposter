@@ -5,6 +5,7 @@
     "@cap-js/console": "^1.0.0",
     "@sap/cds": "^9",
     "@sap/xssec": "^4",
+    "fast-xml-parser": "^5.8.0",
     "slugify": "^1.6.9",
     "yaml": "^2.9.0"
   },
