@@ -16,15 +16,14 @@ sap.ui.define([
             }
         },
         assertions: {
-            // The custom Object Page section that hosts the Monaco-based CodeEditor.
-            iSeeTheDefinitionSection: function () {
+            // The editable "OpenAPI source" section hosting the Monaco CodeEditor.
+            iSeeTheOpenApiSourceSection: function () {
                 return this.waitFor({
-                    controlType: 'sap.m.Label',
-                    matchers: new Properties({ text: 'Service definition (read-only JSON preview)' }),
+                    controlType: 'imposter.lab.admin.ext.control.CodeEditor',
                     success: function () {
-                        Opa5.assert.ok(true, 'The Monaco-based Definition section is rendered');
+                        Opa5.assert.ok(true, 'The editable OpenAPI source (Monaco) section is rendered');
                     },
-                    errorMessage: 'The Definition (Monaco) section was not found on the Service Object Page'
+                    errorMessage: 'The OpenAPI source section was not found'
                 });
             },
             // The bound actions surfaced as header buttons via @UI.Identification.

@@ -25,8 +25,8 @@ sap.ui.define([
             Then.onTheServicesObjectPage.iSeeThisPage();
         });
 
-        opaTest("The Service Object Page renders the Monaco 'Definition' section", function (Given, When, Then) {
-            Then.onTheServicesObjectPage.iSeeTheDefinitionSection();
+        opaTest("The Service Object Page renders the editable OpenAPI source (Monaco)", function (Given, When, Then) {
+            Then.onTheServicesObjectPage.iSeeTheOpenApiSourceSection();
         });
 
         opaTest("The Service Object Page exposes the Generate config / Deploy actions", function (Given, When, Then) {

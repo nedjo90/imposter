@@ -163,20 +163,20 @@
               "content": {
                 "body": {
                   "sections": {
-                    "DefinitionSection": {
-                      "template": "imposter.lab.admin.ext.fragment.DefinitionSection",
-                      "title": "Definition",
+                    "OpenApiSourceSection": {
+                      "template": "imposter.lab.admin.ext.fragment.OpenApiSource",
+                      "title": "OpenAPI source",
                       "position": {
                         "placement": "After",
-                        "anchor": "General"
+                        "anchor": "Endpoints"
                       }
                     },
                     "ApiExplorerSection": {
                       "template": "imposter.lab.admin.ext.fragment.ApiExplorer",
-                      "title": "API reference",
+                      "title": "API reference (Swagger)",
                       "position": {
                         "placement": "After",
-                        "anchor": "Endpoints"
+                        "anchor": "OpenApiSourceSection"
                       }
                     }
                   }

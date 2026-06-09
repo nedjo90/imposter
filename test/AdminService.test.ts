@@ -224,4 +224,37 @@ describe('AdminService', () => {
     const service = (await GET(`/admin/Services(${odata.serviceId})?$select=protocol`)).data;
     expect(service.protocol).to.equal('odata');
   });
+
+  it('applySpec re-derives endpoints + responses from an edited spec', async () => {
+    const spec1 = JSON.stringify({
+      openapi: '3.0.0',
+      paths: {
+        '/a': { get: { operationId: 'getA', responses: { '200': { content: { 'application/json': { example: {} } } } } } },
+      },
+    });
+    const imported = (await POST('/admin/importSpec', { name: 'Editable API', content: spec1 })).data as {
+      serviceId: string;
+    };
+
+    const spec2 = JSON.stringify({
+      openapi: '3.0.0',
+      paths: {
+        '/a': { get: { operationId: 'getA', responses: { '200': { content: { 'application/json': { example: {} } } } } } },
+        '/b': { post: { operationId: 'postB', responses: { '201': { content: { 'application/json': { example: {} } } } } } },
+      },
+    });
+    await POST(`/admin/Services(${imported.serviceId})/AdminService.applySpec`, { spec: spec2 });
+
+    const endpoints = (
+      await GET(`/admin/Endpoints?$filter=service_ID eq ${imported.serviceId}&$select=operationId`)
+    ).data;
+    expect(endpoints.value).to.have.lengthOf(2);
+    expect(endpoints.value.map((e: { operationId: string }) => e.operationId).sort()).to.deep.equal([
+      'getA',
+      'postB',
+    ]);
+
+    const svc = (await GET(`/admin/Services(${imported.serviceId})?$select=spec`)).data;
+    expect(JSON.parse(svc.spec).paths['/b']).to.be.an('object');
+  });
 });

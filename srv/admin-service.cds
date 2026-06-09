@@ -23,6 +23,8 @@ service AdminService @(path: '/admin', requires: 'authenticated-user') {
     action generateConfig() returns Services;
     /** Apply the generated config to the running engine (writes config-dir). */
     action deploy()         returns Services;
+    /** Re-apply an edited OpenAPI spec: persist it and re-derive endpoints/responses. */
+    action applySpec(spec : LargeString) returns Services;
   };
 
   entity Endpoints      as projection on db.Endpoints;

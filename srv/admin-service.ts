@@ -67,6 +67,7 @@ export default class AdminService extends cds.ApplicationService {
 
     this.on('generateConfig', Services, (req) => this.onGenerateConfig(req));
     this.on('deploy', Services, (req) => this.onDeploy(req));
+    this.on('applySpec', Services, (req) => this.onApplySpec(req));
     this.on('fork', Projects, (req) => this.onFork(req));
     this.on('importOpenApi', (req) => this.onImportOpenApi(req));
     this.on('importEdmx', (req) => this.onImportEdmx(req));
@@ -135,6 +136,39 @@ export default class AdminService extends cds.ApplicationService {
     await writeServiceConfig(CONFIG_ROOT, { slug, config, files });
     await UPDATE.entity(Services, ID).with({ status: 'live' });
 
+    return (await SELECT.one.from(Services, ID)) as ServiceRow;
+  }
+
+  /** Re-apply an edited OpenAPI spec: persist it and re-derive endpoints/responses. */
+  private async onApplySpec(req: cds.Request): Promise<ServiceRow | undefined> {
+    const { Services } = this.entities;
+    const ID = keyOf(req);
+    const { spec } = req.data as { spec?: string };
+    if (!spec) return req.reject(400, '"spec" is required');
+
+    const service = (await SELECT.one.from(Services, ID)) as ServiceRow | null;
+    if (!service) return req.reject(404, `Service ${ID} not found`);
+
+    let parsed: ReturnType<typeof loadSpec> | null;
+    try {
+      parsed = loadSpec(spec);
+    } catch {
+      parsed = null;
+    }
+    if (!parsed || !parsed.paths) return req.reject(400, 'The spec has no OpenAPI paths');
+
+    const slug = serviceSlug(service.name);
+    const result = openapiToImposter(parsed, { basePath: `/m/${slug}` });
+    const endpoints = result.endpoints.map((ep) => ({
+      operationId: ep.operationId,
+      method: ep.method,
+      path: ep.path,
+      summary: ep.summary,
+      responses: [{ statusCode: ep.statusCode, contentType: ep.contentType, body: ep.body }],
+    }));
+
+    // Deep update replaces the composition: deletes old endpoints/responses, inserts new.
+    await UPDATE.entity(Services, ID).with({ spec, source: 'openapi', endpoints });
     return (await SELECT.one.from(Services, ID)) as ServiceRow;
   }
 
