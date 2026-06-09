@@ -180,11 +180,15 @@ annotate AdminService.Endpoints with @(
       Title         : { Value: path },
       Description   : { Value: method }
     },
+    // U31 — response count as a header KPI.
+    DataPoint #Responses: { Value: responseCount, Title: 'Responses' },
+    HeaderFacets: [ { $Type: 'UI.ReferenceFacet', ID: 'hfEpResponses', Target: '@UI.DataPoint#Responses' } ],
     LineItem: [
-      { Value: method,      Label: 'Method' },
-      { Value: path,        Label: 'Path' },
-      { Value: operationId, Label: 'Operation' },
-      { Value: summary,     Label: 'Summary' }
+      { Value: method,        Label: 'Method' },
+      { Value: path,          Label: 'Path' },
+      { Value: operationId,   Label: 'Operation' },
+      { Value: responseCount, Label: 'Responses' }, // U31
+      { Value: summary,       Label: 'Summary' }
     ],
     Facets: [
       { $Type: 'UI.ReferenceFacet', ID: 'General',   Label: 'General',   Target: '@UI.FieldGroup#General' },
@@ -205,6 +209,11 @@ annotate AdminService.Endpoints with @(
   operationId @title: 'Operation';
   summary     @title: 'Summary';
 };
+
+// U31 — response count per endpoint (populated after READ).
+extend projection AdminService.Endpoints with {
+  virtual null as responseCount : Integer @title: 'Responses' @Core.Computed
+}
 
 //
 // ─── Responses ───────────────────────────────────────────────────────────────

@@ -1,5 +1,6 @@
 import Control from "sap/ui/core/Control";
 import type RenderManager from "sap/ui/core/RenderManager";
+import Theming from "sap/ui/core/Theming";
 
 /**
  * Fiori Elements extension — a self-contained UI5 custom control (TypeScript)
@@ -11,20 +12,43 @@ import type RenderManager from "sap/ui/core/RenderManager";
  */
 
 // Minimal typings for the slice of the Monaco API we use (avoids `any`).
+interface IMonacoPosition {
+  lineNumber: number;
+  column: number;
+}
+interface IMonacoCursorPositionChangedEvent {
+  position: IMonacoPosition;
+}
+interface IDisposable {
+  dispose(): void;
+}
 interface IMonacoEditorInstance {
   getValue(): string;
   setValue(value: string): void;
   getModel(): unknown;
-  onDidChangeModelContent(listener: () => void): void;
+  onDidChangeModelContent(listener: () => void): IDisposable;
+  onDidChangeCursorPosition(listener: (e: IMonacoCursorPositionChangedEvent) => void): IDisposable;
+  addCommand(keybinding: number, handler: () => void): void;
   updateOptions(options: Record<string, unknown>): void;
   layout(): void;
   dispose(): void;
+}
+interface IMonacoKeyCode {
+  KeyS: number;
+  KeyF: number;
+}
+interface IMonacoKeyMod {
+  CtrlCmd: number;
+  Shift: number;
 }
 interface IMonaco {
   editor: {
     create(container: HTMLElement, options: Record<string, unknown>): IMonacoEditorInstance;
     setModelLanguage(model: unknown, language: string): void;
+    setTheme(themeName: string): void;
   };
+  KeyCode: IMonacoKeyCode;
+  KeyMod: IMonacoKeyMod;
 }
 interface IAmdRequire {
   (modules: string[], onLoad: () => void): void;
@@ -62,6 +86,25 @@ function loadMonaco(): Promise<IMonaco | null> {
   return monacoLoader;
 }
 
+/** Map a UI5 theme name to a Monaco theme identifier. */
+function resolveMonacoTheme(ui5Theme: string): string {
+  const t = ui5Theme.toLowerCase();
+  if (t.includes("dark") || t.includes("hcb") || t.includes("hc_b")) return "vs-dark";
+  return "vs";
+}
+
+/** Detect the current UI5 theme and return the appropriate Monaco theme name. */
+function detectMonacoTheme(): string {
+  try {
+    return resolveMonacoTheme(Theming.getTheme());
+  } catch {
+    // Fallback: read from the HTML element class
+    const cls = document.documentElement.className;
+    if (/dark|hcb|hc_b/i.test(cls)) return "vs-dark";
+    return "vs";
+  }
+}
+
 /**
  * @namespace imposter.lab.admin.ext.control
  */
@@ -74,9 +117,13 @@ export default class CodeEditor extends Control {
       // like "100vh", which the browser understands perfectly on the inline style.
       height: { type: "string", defaultValue: "320px" },
       editable: { type: "boolean", defaultValue: true },
+      // U45: "auto" | a Monaco theme name ("vs" | "vs-dark" | "hc-black" …)
+      theme: { type: "string", defaultValue: "auto" },
     },
     events: {
       change: { parameters: { value: { type: "string" } } },
+      // U47: fired when the user presses Ctrl+S inside the editor
+      save: {},
     },
   };
 
@@ -85,9 +132,32 @@ export default class CodeEditor extends Control {
     render(rm: RenderManager, control: CodeEditor): void {
       rm.openStart("div", control);
       rm.style("width", "100%");
-      rm.style("height", control.getHeight());
       rm.class("imposterCodeEditor");
       rm.openEnd();
+
+      // Editor area
+      rm.openStart("div");
+      rm.attr("data-role", "editor-area");
+      rm.style("width", "100%");
+      rm.style("height", control.getHeight());
+      rm.openEnd();
+      rm.close("div");
+
+      // U47: status bar
+      rm.openStart("div");
+      rm.attr("data-role", "status-bar");
+      rm.style("display", "flex");
+      rm.style("align-items", "center");
+      rm.style("gap", "12px");
+      rm.style("padding", "2px 8px");
+      rm.style("font-size", "11px");
+      rm.style("color", "var(--sapContent_LabelColor, #6a6d70)");
+      rm.style("background", "var(--sapObjectHeader_Background, #f7f7f7)");
+      rm.style("border-top", "1px solid var(--sapTile_SeparatorColor, #e5e5e5)");
+      rm.style("user-select", "none");
+      rm.openEnd();
+      rm.close("div");
+
       rm.close("div");
     },
   };
@@ -96,17 +166,41 @@ export default class CodeEditor extends Control {
   private fallback?: HTMLTextAreaElement;
   private monaco?: IMonaco;
 
+  // U47: status bar state
+  private statusBar?: HTMLElement;
+  private statusLn = 1;
+  private statusCol = 1;
+  private statusDirty = false;
+
+  private getEditorArea(): HTMLElement | null {
+    const dom = this.getDomRef();
+    if (!dom) return null;
+    return dom.querySelector<HTMLElement>("[data-role='editor-area']");
+  }
+
+  private getStatusBarEl(): HTMLElement | null {
+    const dom = this.getDomRef();
+    if (!dom) return null;
+    return dom.querySelector<HTMLElement>("[data-role='status-bar']");
+  }
+
   onAfterRendering(): void {
     const dom = this.getDomRef();
     if (!dom) return;
 
+    this.statusBar = this.getStatusBarEl() ?? undefined;
+    this.updateStatusBar();
+
+    const editorArea = this.getEditorArea();
+    if (!editorArea) return;
+
     void loadMonaco().then((monaco) => {
-      const stillThere = this.getDomRef() as HTMLElement | null;
-      if (!stillThere) return;
+      const stillEditorArea = this.getEditorArea();
+      if (!stillEditorArea) return;
       if (monaco) {
-        this.mountMonaco(monaco, stillThere);
+        this.mountMonaco(monaco, stillEditorArea);
       } else {
-        this.mountFallback(stillThere);
+        this.mountFallback(stillEditorArea);
       }
     });
   }
@@ -125,10 +219,20 @@ export default class CodeEditor extends Control {
     }
   }
 
+  /** Resolve the effective Monaco theme (honoring "auto"). */
+  private effectiveMonacoTheme(): string {
+    const t = this.getTheme();
+    return t === "auto" ? detectMonacoTheme() : t;
+  }
+
   private mountMonaco(monaco: IMonaco, container: HTMLElement): void {
     this.editor?.dispose();
     this.monaco = monaco;
     const { value, language } = this.prepared();
+
+    // U45: apply resolved theme globally before creating the editor
+    monaco.editor.setTheme(this.effectiveMonacoTheme());
+
     this.editor = monaco.editor.create(container, {
       value,
       language,
@@ -138,11 +242,31 @@ export default class CodeEditor extends Control {
       scrollBeyondLastLine: false,
       fontSize: 13,
     });
+
     this.editor.onDidChangeModelContent(() => {
       const next = this.editor?.getValue() ?? "";
       this.setProperty("value", next, true);
+      this.statusDirty = true;
+      this.updateStatusBar();
       this.fireEvent("change", { value: next });
     });
+
+    // U47: cursor position tracking
+    this.editor.onDidChangeCursorPosition((e: IMonacoCursorPositionChangedEvent) => {
+      this.statusLn = e.position.lineNumber;
+      this.statusCol = e.position.column;
+      this.updateStatusBar();
+    });
+
+    // U47: Ctrl+S → fire save event; Ctrl+Shift+F → format()
+    this.editor.addCommand(
+      monaco.KeyMod.CtrlCmd | monaco.KeyCode.KeyS,
+      () => { this.fireEvent("save", {}); }
+    );
+    this.editor.addCommand(
+      monaco.KeyMod.CtrlCmd | monaco.KeyMod.Shift | monaco.KeyCode.KeyF,
+      () => { this.format(); }
+    );
   }
 
   private mountFallback(container: HTMLElement): void {
@@ -155,10 +279,21 @@ export default class CodeEditor extends Control {
     textarea.style.fontFamily = "monospace";
     textarea.addEventListener("input", () => {
       this.setProperty("value", textarea.value, true);
+      this.statusDirty = true;
+      this.updateStatusBar();
       this.fireEvent("change", { value: textarea.value });
     });
     container.appendChild(textarea);
     this.fallback = textarea;
+  }
+
+  /** Update the status bar text to reflect current state. */
+  private updateStatusBar(): void {
+    const bar = this.statusBar ?? this.getStatusBarEl();
+    if (!bar) return;
+    const lang = this.getLanguage();
+    const dirty = this.statusDirty ? "Modified" : "Saved";
+    bar.textContent = `Ln ${this.statusLn}, Col ${this.statusCol} · ${lang} · ${dirty}`;
   }
 
   exit(): void {
@@ -166,6 +301,7 @@ export default class CodeEditor extends Control {
     this.editor = undefined;
     this.fallback = undefined;
     this.monaco = undefined;
+    this.statusBar = undefined;
   }
 
   /** Switch the editor's syntax highlighting live (U22: contentType → language). */
@@ -174,6 +310,7 @@ export default class CodeEditor extends Control {
     if (this.monaco && this.editor) {
       this.monaco.editor.setModelLanguage(this.editor.getModel(), language);
     }
+    this.updateStatusBar();
     return this;
   }
 
@@ -189,6 +326,54 @@ export default class CodeEditor extends Control {
     if (this.editor) this.editor.setValue(pretty);
     else if (this.fallback) this.fallback.value = pretty;
     this.fireEvent("change", { value: pretty });
+  }
+
+  // ── U45: theme ────────────────────────────────────────────────────────────
+
+  /** Set the Monaco theme: "auto" (detect from UI5), "vs", "vs-dark", "hc-black", etc. */
+  setTheme(theme: string): this {
+    this.setProperty("theme", theme, true);
+    if (this.monaco) {
+      this.monaco.editor.setTheme(this.effectiveMonacoTheme());
+    }
+    return this;
+  }
+
+  getTheme(): string {
+    return this.getProperty("theme") as string;
+  }
+
+  // ── U52: live editable ────────────────────────────────────────────────────
+
+  /** Toggle read-only live; updates Monaco's options if the editor already exists. */
+  setEditable(editable: boolean): this {
+    this.setProperty("editable", editable, true);
+    if (this.editor) {
+      this.editor.updateOptions({ readOnly: !editable });
+    } else if (this.fallback) {
+      this.fallback.readOnly = !editable;
+    }
+    return this;
+  }
+
+  // ── U50: copy / download ──────────────────────────────────────────────────
+
+  /** Copy the current editor value to the system clipboard. */
+  copyToClipboard(): Promise<void> {
+    return navigator.clipboard.writeText(this.getValue());
+  }
+
+  /** Trigger a browser download of the current value as a text file. */
+  download(filename: string): void {
+    const blob = new Blob([this.getValue()], { type: "text/plain;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
   }
 
   // Typed accessors generated by UI5 at runtime; declared for the compiler.

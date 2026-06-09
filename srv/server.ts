@@ -42,8 +42,9 @@ cds.on('bootstrap', (app) => {
   // transpiles /admin-ui live; that plugin is dev-only, so for a production
   // deployment we serve the `ui5 build` output instead (SERVE_UI_DIST=true).
   if (process.env.SERVE_UI_DIST === 'true') {
-    const dist = path.join(process.cwd(), 'app', 'admin', 'dist');
-    app.use('/admin-ui', express.static(dist));
+    app.use('/admin-ui', express.static(path.join(process.cwd(), 'app', 'admin', 'dist')));
+    // U54 — the Overview Page "Control Room" app.
+    app.use('/overview-ui', express.static(path.join(process.cwd(), 'app', 'overview', 'dist')));
   }
 
   // Mounted early (bootstrap) so the raw request body reaches Imposter intact,

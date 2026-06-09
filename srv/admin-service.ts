@@ -116,10 +116,22 @@ export default class AdminService extends cds.ApplicationService {
     this.after('READ', Projects, (rows) => this.afterReadProjects(rows));
     this.after('READ', Services, (rows) => this.afterReadServices(rows));
     this.after('READ', Responses, (rows) => this.afterReadResponses(rows));
+    this.after('READ', Endpoints, (rows) => this.afterReadEndpoints(rows));
 
     void Endpoints;
     void ConfigVersions;
     return super.init();
+  }
+
+  /** U31 — response count per endpoint (display-only). */
+  private async afterReadEndpoints(rows: unknown): Promise<void> {
+    const { Responses } = this.entities;
+    const list = Array.isArray(rows) ? rows : [rows];
+    for (const row of list) {
+      const e = row as { ID?: string; responseCount?: number };
+      if (!e?.ID) continue;
+      e.responseCount = ((await SELECT.from(Responses).where({ endpoint_ID: e.ID }).columns('ID')) as unknown[]).length;
+    }
   }
 
   /** U05/U22 — response status + chaos criticality (display-only). */

@@ -1,0 +1,22 @@
+{
+  "name": "overview",
+  "version": "0.0.1",
+  "description": "Control Room — Overview Page hub for Imposter Lab",
+  "keywords": [
+    "ui5",
+    "sapui5",
+    "ovp",
+    "overview-page"
+  ],
+  "main": "webapp/index.html",
+  "devDependencies": {
+    "@sapui5/types": "~1.147.0",
+    "@ui5/cli": "^4.0.33",
+    "typescript": "^5.9.3",
+    "ui5-tooling-transpile": "^3.10.0"
+  },
+  "scripts": {
+    "build": "ui5 build preload --clean-dest",
+    "start": "ui5 serve"
+  }
+}

@@ -1,0 +1,149 @@
+{
+  "_version": "1.65.0",
+  "sap.app": {
+    "id": "imposter.lab.overview",
+    "type": "application",
+    "i18n": "i18n/i18n.properties",
+    "applicationVersion": {
+      "version": "0.0.1"
+    },
+    "title": "{{appTitle}}",
+    "description": "{{appDescription}}",
+    "dataSources": {
+      "mainService": {
+        "uri": "/admin/",
+        "type": "OData",
+        "settings": {
+          "annotations": [
+            "OVPAnnotations"
+          ],
+          "odataVersion": "4.0"
+        }
+      },
+      "OVPAnnotations": {
+        "uri": "annotations/annotations.xml",
+        "type": "ODataAnnotation"
+      }
+    }
+  },
+  "sap.ui": {
+    "technology": "UI5",
+    "deviceTypes": {
+      "desktop": true,
+      "tablet": true,
+      "phone": false
+    }
+  },
+  "sap.ui5": {
+    "dependencies": {
+      "minUI5Version": "1.147.0",
+      "libs": {
+        "sap.m": {},
+        "sap.ui.core": {},
+        "sap.ovp": {},
+        "sap.ui.layout": {},
+        "sap.suite.ui.microchart": {}
+      }
+    },
+    "contentDensities": {
+      "compact": true,
+      "cozy": true
+    },
+    "models": {
+      "i18n": {
+        "type": "sap.ui.model.resource.ResourceModel",
+        "settings": {
+          "bundleName": "imposter.lab.overview.i18n.i18n"
+        }
+      },
+      "": {
+        "dataSource": "mainService",
+        "preload": true,
+        "settings": {
+          "operationMode": "Server",
+          "autoExpandSelect": true,
+          "earlyRequests": true
+        }
+      }
+    },
+    "rootView": {
+      "viewName": "sap.ovp.app.Main",
+      "type": "XML",
+      "async": true,
+      "id": "mainView"
+    }
+  },
+  "sap.ovp": {
+    "globalFilterModel": "mainService",
+    "globalFilterEntityType": "Services",
+    "containerLayout": "resizable",
+    "enableLiveFilter": true,
+    "cards": {
+      "card00_drafts": {
+        "model": "mainService",
+        "template": "sap.ovp.cards.list",
+        "settings": {
+          "title": "{{cardDraftTitle}}",
+          "subTitle": "{{cardDraftSubTitle}}",
+          "entitySet": "Services",
+          "sortBy": "modifiedAt",
+          "sortOrder": "desc",
+          "listFlavor": "bar",
+          "annotationPath": "com.sap.vocabularies.UI.v1.LineItem#OVPDraft",
+          "presentationAnnotationPath": "com.sap.vocabularies.UI.v1.PresentationVariant#OVPDraft",
+          "selectionAnnotationPath": "com.sap.vocabularies.UI.v1.SelectionVariant#OVPDraft",
+          "addODataSelect": true
+        }
+      },
+      "card01_errors": {
+        "model": "mainService",
+        "template": "sap.ovp.cards.list",
+        "settings": {
+          "title": "{{cardErrorTitle}}",
+          "subTitle": "{{cardErrorSubTitle}}",
+          "entitySet": "Services",
+          "sortBy": "modifiedAt",
+          "sortOrder": "desc",
+          "listFlavor": "bar",
+          "annotationPath": "com.sap.vocabularies.UI.v1.LineItem#OVPError",
+          "presentationAnnotationPath": "com.sap.vocabularies.UI.v1.PresentationVariant#OVPError",
+          "selectionAnnotationPath": "com.sap.vocabularies.UI.v1.SelectionVariant#OVPError",
+          "addODataSelect": true
+        }
+      },
+      "card02_projects": {
+        "model": "mainService",
+        "template": "sap.ovp.cards.list",
+        "settings": {
+          "title": "{{cardProjectsTitle}}",
+          "subTitle": "{{cardProjectsSubTitle}}",
+          "entitySet": "Projects",
+          "sortBy": "modifiedAt",
+          "sortOrder": "desc",
+          "listFlavor": "bar",
+          "annotationPath": "com.sap.vocabularies.UI.v1.LineItem#OVPProject",
+          "presentationAnnotationPath": "com.sap.vocabularies.UI.v1.PresentationVariant#OVPProject",
+          "addODataSelect": true
+        }
+      },
+      "card03_versions": {
+        "model": "mainService",
+        "template": "sap.ovp.cards.table",
+        "settings": {
+          "title": "{{cardVersionsTitle}}",
+          "subTitle": "{{cardVersionsSubTitle}}",
+          "entitySet": "ConfigVersions",
+          "sortBy": "createdAt",
+          "sortOrder": "desc",
+          "annotationPath": "com.sap.vocabularies.UI.v1.LineItem#OVPVersion",
+          "presentationAnnotationPath": "com.sap.vocabularies.UI.v1.PresentationVariant#OVPVersion",
+          "addODataSelect": true
+        }
+      }
+    }
+  },
+  "sap.fiori": {
+    "registrationIds": [],
+    "archeType": "analytical"
+  }
+}

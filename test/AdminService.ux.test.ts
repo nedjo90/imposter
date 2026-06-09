@@ -120,6 +120,16 @@ describe('AdminService — UX features (U28 actions, U04 counts, U05/U22 critica
     expect(deployed.statusCriticality).to.equal(3);
   });
 
+  it('U31: an endpoint exposes its responseCount after READ', async () => {
+    const t = await seedTree('EpCount');
+    // seedTree creates 1 endpoint with 1 response
+    const ep = (await GET(`/admin/Endpoints(${t.endpoint})?$select=responseCount`)).data as { responseCount: number };
+    expect(ep.responseCount).to.equal(1);
+    await POST('/admin/Responses', { statusCode: 404, endpoint_ID: t.endpoint });
+    const ep2 = (await GET(`/admin/Endpoints(${t.endpoint})?$select=responseCount`)).data as { responseCount: number };
+    expect(ep2.responseCount).to.equal(2);
+  });
+
   it('U37/U20: a service is deployable only once it has endpoints', async () => {
     // no endpoints yet
     const project = (await POST('/admin/Projects', { name: 'Deployability' })).data as Row;
