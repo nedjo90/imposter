@@ -1,5 +1,12 @@
 import cds from '@sap/cds';
 import { describe, it } from 'node:test';
+import { mkdtempSync, readFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+
+// Make `deploy` write the Imposter config-dir into a temp folder we can inspect.
+const CONFIG_DIR = mkdtempSync(join(tmpdir(), 'imp-test-'));
+process.env.IMPOSTER_CONFIG_DIR = CONFIG_DIR;
 
 const api = cds.test(__dirname + '/..');
 const { GET, POST, expect } = api;
@@ -64,6 +71,12 @@ describe('AdminService', () => {
     const deployed = (await POST(`/admin/Services(${service.ID})/AdminService.deploy`, {}))
       .data as Created;
     expect(deployed.status).to.equal('live');
+
+    // deploy must have written a valid Imposter config-dir for the service
+    const configYaml = readFileSync(join(CONFIG_DIR, 'pet-store', 'pet-store-config.yaml'), 'utf8');
+    expect(configYaml).to.include('plugin: rest');
+    expect(configYaml).to.include('/m/pet-store');
+    expect(configYaml).to.include('/pets');
   });
 
   it('forks a project with its services under a new slug', async () => {
