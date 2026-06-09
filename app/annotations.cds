@@ -107,11 +107,11 @@ annotate AdminService.Services with @(
   }
 ) {
   name     @title: 'Name';
-  protocol @title: 'Protocol';
-  source   @title: 'Source';
+  protocol @title: 'Protocol' @Common.ValueListWithFixedValues;  // U01
+  source   @title: 'Source'   @Common.ValueListWithFixedValues;  // U01
   sourceUri @title: 'Source URI';
   basePath @title: 'Base path';
-  status   @title: 'Status';
+  status   @title: 'Status'   @Common.ValueListWithFixedValues;  // U01
   // U14 — show the parent project's name, never its UUID.
   project  @Common.Text: project.name  @Common.TextArrangement: #TextOnly;
 };
@@ -164,7 +164,7 @@ annotate AdminService.Endpoints with @(
     }
   }
 ) {
-  method      @title: 'Method';
+  method      @title: 'Method' @Common.ValueListWithFixedValues;  // U01
   path        @title: 'Path';
   operationId @title: 'Operation';
   summary     @title: 'Summary';
@@ -223,7 +223,7 @@ annotate AdminService.Responses with @(
   body        @title: 'Body'  @UI.MultiLineText;
   isTemplate  @title: 'Template';
   delayMs     @title: 'Delay (ms)';
-  fail        @title: 'Failure mode';
+  fail        @title: 'Failure mode' @Common.ValueListWithFixedValues;  // U01
   matchRule   @title: 'Match rule'  @UI.MultiLineText;  // U22 — expose matchRule
 };
 

@@ -1,6 +1,9 @@
 import MessageToast from "sap/m/MessageToast";
+import Fragment from "sap/ui/core/Fragment";
+import JSONModel from "sap/ui/model/json/JSONModel";
 import type UI5Event from "sap/ui/base/Event";
 import type Control from "sap/ui/core/Control";
+import type Dialog from "sap/m/Dialog";
 import type Context from "sap/ui/model/odata/v4/Context";
 import type ODataModel from "sap/ui/model/odata/v4/ODataModel";
 
@@ -55,6 +58,12 @@ export function onModeChange(event: UI5Event): void {
   splitter.triggerResize?.(true);
 }
 
+// U40 — applySpec is destructive (it replaces the endpoints composition), so we
+// confirm with the endpoint count before executing. Module-level state because
+// the section handlers are plain module functions (like the rest of this file).
+let confirmDialog: Dialog | undefined;
+let pending: { context: Context; spec: string } | undefined;
+
 export function onApplySpec(event: UI5Event): void {
   const button = event.getSource() as Control;
   const splitter = findSplitter(button);
@@ -66,11 +75,43 @@ export function onApplySpec(event: UI5Event): void {
   const context = button.getBindingContext() as Context | undefined;
   if (!editor || !context) return;
 
-  const action = (context.getModel() as ODataModel).bindContext("AdminService.applySpec(...)", context);
-  action.setParameter("spec", editor.getValue());
+  pending = { context, spec: editor.getValue() };
+  const obj = context.getObject() as { endpointCount?: number } | undefined;
+  const count = obj?.endpointCount ?? 0;
+
+  void Fragment.load({
+    name: "imposter.lab.admin.ext.fragment.ConfirmApply",
+    type: "XML",
+  }).then((content) => {
+    confirmDialog = (Array.isArray(content) ? content[0] : content) as Dialog;
+    confirmDialog.setModel(new JSONModel({ count }), "impact");
+    confirmDialog.open();
+  });
+}
+
+export function onConfirmApplyCancel(): void {
+  confirmDialog?.close();
+  confirmDialog?.destroy();
+  confirmDialog = undefined;
+  pending = undefined;
+}
+
+export function onConfirmApplyOk(): void {
+  confirmDialog?.close();
+  confirmDialog?.destroy();
+  confirmDialog = undefined;
+  const job = pending;
+  pending = undefined;
+  if (!job) return;
+
+  const action = (job.context.getModel() as ODataModel).bindContext(
+    "AdminService.applySpec(...)",
+    job.context,
+  );
+  action.setParameter("spec", job.spec);
   void action
     .execute()
-    .then(() => context.refresh())
+    .then(() => job.context.refresh())
     .then(() => MessageToast.show("OpenAPI applied — endpoints re-derived"))
     .catch((err: unknown) => MessageToast.show(`Apply failed: ${(err as Error).message}`));
 }
