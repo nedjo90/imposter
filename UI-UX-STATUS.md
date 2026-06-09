@@ -1,0 +1,38 @@
+# PROPOSITIONS-UI-UX — état d'implémentation
+
+Branche `feat/ui-ux-elevation`. Gates EXIT 0 · 65 tests verts · déployé CF (imposter-lab) et vérifié en live.
+Tests : `test/AdminService.ux.test.ts`, `test/error-templates.test.ts`.
+
+## ✅ Fait (12 — certains partiels)
+| # | Item | Reste (lot) |
+|---|---|---|
+| U21 | Drill-down Projet›Service›Endpoint›Response | — |
+| U22 | Form Response 4 sections + Monaco body/matchRule + Format | live-switch langage |
+| U28 | Actions Dupliquer / Variante d'erreur / Toggle template | dialog d'aperçu |
+| U04 | Compteurs services/endpoints + santé + revision | micro-chart Harvey-Ball |
+| U03 | List Report Services à onglets Draft/Live/Erreur | vues miroir Responses |
+| U05 | Criticité statut (Services + Responses) | row-highlight |
+| U25 | SideEffects deploy/generateConfig (couleur live) | — |
+| U40 | Confirmation chiffrée avant applySpec | dialog fork |
+| U01 | Dropdowns à valeurs fixes (enums) | List Reports Endpoints/Responses, value-help projet, Adapt Filters |
+| U14 | Projet affiché par son nom | libellés enum (OData V4…) |
+| U02 | Colonne Modified | tri par récence, date ranges |
+| U12 | ConfigVersions immuable | — |
+
+Bugs corrigés (trouvés par les tests) : delay `exactDelayMs`→`exact` ; criticité jamais calculée
+(`virtual (case…)` non évalué) → calcul en `after('READ')` + sur le retour des actions deploy/generateConfig.
+
+## ⬜ À faire (≈43)
+- **List Report** : U06 U07 U08 U09 U10 U11 U13
+- **Object Pages** : U17 U18 U19 U20 U23 U24 U31 U35 U37 U38 U44
+- **Tables enfants** : U26(partiel) U27 U29 U30
+- **Building Blocks/charts** : U32 U33 U34 U36
+- **Annotations** : U15(partiel) U16 U53
+- **Éditeurs (CodeEditor/ApiExplorer)** : U45 U46 U47 U49 U50(partiel) U51 U52
+- **Overview Page** : U54 (XL) U55
+- **Expérience** : U39 U41 U42 U43
+
+### Ordre conseillé
+1. Quick-wins annotation : U19 U20 U37 U16 U15 U26 U27 U13
+2. Extensions (vérifier en live) : U06 U44 U41 U43 U45 U47 U52 U50 U07 U11 U39 U10 U42
+3. Gros morceaux : U54 U32 U17 U18 U31 U35 U33 U34 U23 U46 U51 U49
