@@ -151,3 +151,13 @@ annotate AdminService.Responses with @(
   isTemplate  @title: 'Template';
   delayMs     @title: 'Delay (ms)';
 };
+
+//
+// ─── Services: actions on the Object Page header ─────────────────────────────
+//
+annotate AdminService.Services with @(
+  UI.Identification: [
+    { $Type: 'UI.DataFieldForAction', Action: 'AdminService.generateConfig', Label: 'Generate config' },
+    { $Type: 'UI.DataFieldForAction', Action: 'AdminService.deploy',         Label: 'Deploy' }
+  ]
+);

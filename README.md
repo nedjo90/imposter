@@ -67,6 +67,20 @@ npm test
 **Rule:** the VS Code *Problems* panel must stay empty — these three commands
 (`tsc`, `cds compile`, `cds lint`) are exactly what feeds it.
 
+### Front-end tests (OPA5)
+
+An OPA5 journey drives the real UI: List Report → open a project → drill into a
+service → assert the Monaco "Definition" section and the Generate config / Deploy
+actions (`app/admin/webapp/test/integration/FirstJourney.js`).
+
+- **In a browser** (no extra tooling): with the app running, open
+  `http://localhost:4004/admin-ui/test/integration/opaTests.qunit.html`.
+- **Headless / CI**: `npm run test:opa --prefix app/admin` — Karma + `karma-ui5`
+  run it on headless Chromium (provided by Puppeteer); the `karma/cap-server.js`
+  middleware boots the CAP backend (in-memory + seed) and proxies `/admin`. This
+  runs in GitHub Actions (`opa-journey` job). It needs a Chromium with system
+  libraries available (CI runners and most dev machines have them).
+
 ## Layout
 
 ```

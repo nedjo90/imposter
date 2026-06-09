@@ -44,3 +44,20 @@ jobs:
 
       - name: Unit & integration tests
         run: npm test
+
+  # OPA5 front-end journey, headless. Separate job: e2e is heavier/flakier than
+  # the static gates above. Puppeteer provides Chromium; the karma cap-server
+  # middleware boots the CAP backend (in-memory + seed) and proxies /admin.
+  opa-journey:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - name: Install dependencies (server)
+        run: npm install
+      - name: Install dependencies (Fiori app)
+        run: npm install --prefix app/admin
+      - name: OPA5 integration journey (headless Chrome)
+        run: npm run test:opa --prefix app/admin

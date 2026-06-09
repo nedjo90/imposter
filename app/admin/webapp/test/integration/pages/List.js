@@ -10,7 +10,7 @@ sap.ui.define(['sap/fe/test/ListReport'], function(ListReport) {
         {
             appId: 'imposter.lab.admin',
             componentId: 'List',
-            contextPath: '/undefined'
+            entitySet: 'Projects'
         },
         CustomPageDefinitions
     );

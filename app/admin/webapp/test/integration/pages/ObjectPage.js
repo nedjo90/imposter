@@ -17,7 +17,7 @@ sap.ui.define(['sap/fe/test/ObjectPage', 'sap/ui/test/actions/Press'], function(
         {
             appId: 'imposter.lab.admin',
             componentId: 'ObjectPage',
-            contextPath: '/undefined'
+            entitySet: 'Projects'
         },
         CustomPageDefinitions
     );

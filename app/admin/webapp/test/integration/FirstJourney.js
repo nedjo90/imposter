@@ -5,28 +5,35 @@ sap.ui.define([
     "use strict";
 
     function journey() {
-        QUnit.module("First journey");
+        QUnit.module("Imposter Lab — control-plane journey");
 
-        opaTest("Start application", function (Given, When, Then) {
+        opaTest("The Projects List Report loads with the seeded projects", function (Given, When, Then) {
             Given.iStartMyApp();
             Then.onTheList.iSeeThisPage();
+            When.onTheList.onFilterBar().iExecuteSearch();
+            Then.onTheList.onTable().iCheckRows();
         });
 
-
-        opaTest("Navigate to ObjectPage", function (Given, When, Then) {
-            // Note: this test will fail if the ListReport page doesn't show any data
-            
-            When.onTheList.onFilterBar().iExecuteSearch();
-            
-            Then.onTheList.onTable().iCheckRows();
-
+        opaTest("Clicking a project opens its Object Page", function (Given, When, Then) {
             When.onTheList.onTable().iPressRow(0);
             Then.onTheObjectPage.iSeeThisPage();
-
         });
 
-        opaTest("Teardown", function (Given, When, Then) { 
-            // Cleanup
+        opaTest("The project drills down into one of its Services", function (Given, When, Then) {
+            // The Services table is a facet on the project Object Page.
+            When.onTheObjectPage.onTable({ property: "services" }).iPressRow(0);
+            Then.onTheServicesObjectPage.iSeeThisPage();
+        });
+
+        opaTest("The Service Object Page renders the Monaco 'Definition' section", function (Given, When, Then) {
+            Then.onTheServicesObjectPage.iSeeTheDefinitionSection();
+        });
+
+        opaTest("The Service Object Page exposes the Generate config / Deploy actions", function (Given, When, Then) {
+            Then.onTheServicesObjectPage.iSeeTheServiceActions();
+        });
+
+        opaTest("Teardown", function (Given, When, Then) {
             Given.iTearDownMyApp();
         });
     }
