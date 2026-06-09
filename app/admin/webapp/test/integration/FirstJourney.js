@@ -33,6 +33,10 @@ sap.ui.define([
             Then.onTheServicesObjectPage.iSeeTheServiceActions();
         });
 
+        opaTest("The Service Object Page shows the API reference section below the endpoints", function (Given, When, Then) {
+            Then.onTheServicesObjectPage.iSeeTheApiReferenceSection();
+        });
+
         opaTest("Teardown", function (Given, When, Then) {
             Given.iTearDownMyApp();
         });

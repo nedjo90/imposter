@@ -1,42 +1,79 @@
 import ExtensionAPI from "sap/fe/templates/ListReport/ExtensionAPI";
+import Fragment from "sap/ui/core/Fragment";
 import Dialog from "sap/m/Dialog";
 import JSONModel from "sap/ui/model/json/JSONModel";
 import MessageToast from "sap/m/MessageToast";
+import type FileUploader from "sap/ui/unified/FileUploader";
+import type { FileUploader$ChangeEvent } from "sap/ui/unified/FileUploader";
 import type ODataModel from "sap/ui/model/odata/v4/ODataModel";
 
 /**
  * Standalone event handler for the List Report "Import spec" custom action.
  * For a Fiori Elements custom action, `this` is the page ExtensionAPI.
  *
+ * Supports both pasting a single document and uploading one or more files
+ * (OpenAPI/Swagger or OData EDMX, auto-detected).
+ *
  * @namespace imposter.lab.admin.ext
  */
 
 let dialog: Dialog | undefined;
+
+function readFileAsText(file: Blob): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result));
+    reader.onerror = () => reject(new Error("Could not read file"));
+    reader.readAsText(file);
+  });
+}
+
+async function importOne(api: ExtensionAPI, name: string, content: string): Promise<number> {
+  const model = api.getModel() as ODataModel;
+  const action = model.bindContext("/importSpec(...)");
+  action.setParameter("name", name);
+  action.setParameter("content", content);
+  await action.execute();
+  return (action.getBoundContext().getObject() as { imported?: number })?.imported ?? 0;
+}
 
 function resetAndOpen(d: Dialog): void {
   (d.getModel("import") as JSONModel).setData({ name: "", content: "" });
   d.open();
 }
 
-async function confirmImport(api: ExtensionAPI, d: Dialog): Promise<void> {
+async function confirmPasted(api: ExtensionAPI, d: Dialog): Promise<void> {
   const data = (d.getModel("import") as JSONModel).getData() as { name: string; content: string };
   if (!data.name || !data.content) {
     MessageToast.show("Please provide a name and a spec/EDMX document");
     return;
   }
-  const model = api.getModel() as ODataModel;
-  const action = model.bindContext("/importSpec(...)");
-  action.setParameter("name", data.name);
-  action.setParameter("content", data.content);
   try {
-    await action.execute();
-    const result = action.getBoundContext().getObject() as { imported?: number };
-    MessageToast.show(`Imported — ${result?.imported ?? 0} operation(s)`);
+    const imported = await importOne(api, data.name, data.content);
+    MessageToast.show(`Imported — ${imported} operation(s)`);
     d.close();
     api.refresh();
   } catch (err) {
     MessageToast.show(`Import failed: ${(err as Error).message}`);
   }
+}
+
+async function importFiles(api: ExtensionAPI, d: Dialog, files: File[]): Promise<void> {
+  let ok = 0;
+  let failed = 0;
+  for (let i = 0; i < files.length; i += 1) {
+    const file = files[i];
+    try {
+      const content = await readFileAsText(file);
+      await importOne(api, file.name.replace(/\.[^.]+$/, ""), content);
+      ok += 1;
+    } catch {
+      failed += 1;
+    }
+  }
+  MessageToast.show(`Imported ${ok} file(s)${failed ? `, ${failed} failed` : ""}`);
+  d.close();
+  api.refresh();
 }
 
 export function onImportSpec(this: ExtensionAPI): void {
@@ -50,8 +87,15 @@ export function onImportSpec(this: ExtensionAPI): void {
     .then((control) => {
       dialog = control as Dialog;
       dialog.setModel(new JSONModel({ name: "", content: "" }), "import");
-      dialog.getBeginButton().attachPress(() => void confirmImport(api, dialog as Dialog));
+      dialog.getBeginButton().attachPress(() => void confirmPasted(api, dialog as Dialog));
       dialog.getEndButton().attachPress(() => (dialog as Dialog).close());
+
+      const uploader = Fragment.byId("importSpecDialog", "specUploader") as FileUploader | undefined;
+      uploader?.attachChange((event: FileUploader$ChangeEvent) => {
+        const files = event.getParameter("files") as File[] | undefined;
+        if (files && files.length > 0) void importFiles(api, dialog as Dialog, files);
+      });
+
       resetAndOpen(dialog);
     });
 }

@@ -170,6 +170,14 @@
                         "placement": "After",
                         "anchor": "General"
                       }
+                    },
+                    "ApiExplorerSection": {
+                      "template": "imposter.lab.admin.ext.fragment.ApiExplorer",
+                      "title": "API reference",
+                      "position": {
+                        "placement": "After",
+                        "anchor": "Endpoints"
+                      }
                     }
                   }
                 }

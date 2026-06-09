@@ -251,6 +251,7 @@ export default class AdminService extends cds.ApplicationService {
           source: 'openapi',
           basePath: `/${slug}`,
           status: 'draft',
+          spec,
           endpoints,
         },
       ],

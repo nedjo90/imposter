@@ -1,0 +1,8 @@
+<core:FragmentDefinition
+    xmlns:core="sap.ui.core"
+    xmlns="sap.m"
+    xmlns:explorer="imposter.lab.admin.ext.control">
+    <VBox>
+        <explorer:ApiExplorer spec="{spec}" height="640px"/>
+    </VBox>
+</core:FragmentDefinition>

@@ -135,6 +135,12 @@ describe('AdminService', () => {
       await GET(`/admin/Responses?$filter=endpoint_ID eq ${endpoints.value[0].ID}&$select=body`)
     ).data;
     expect(responses.value).to.have.lengthOf(1);
+
+    // the original spec is persisted on the service (for the API reference view)
+    const service = (await GET(`/admin/Services(${result.serviceId})?$select=spec,source`)).data;
+    expect(service.source).to.equal('openapi');
+    expect(service.spec).to.be.a('string');
+    expect(JSON.parse(service.spec).openapi).to.equal('3.0.0');
   });
 
   it('rejects an import without a valid OpenAPI document', async () => {

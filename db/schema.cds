@@ -20,6 +20,7 @@ entity Services : cuid, managed {
   basePath  : String(120);
   status    : Status default #draft;
   apiKey    : String(200); // when set, the mock is gated behind this API key
+  spec      : LargeString;  // REST services: the original OpenAPI/Swagger document
   edmx      : LargeString;  // OData services: the uploaded EDMX (source of truth)
   csn       : LargeString;  // OData services: converted CSN, persisted at ingestion
   endpoints : Composition of many Endpoints      on endpoints.service = $self;

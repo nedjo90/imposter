@@ -37,6 +37,16 @@ sap.ui.define([
                     },
                     errorMessage: 'The "Generate config" action button was not found'
                 });
+            },
+            // The API reference (Swagger / Stoplight Elements) custom section.
+            iSeeTheApiReferenceSection: function () {
+                return this.waitFor({
+                    controlType: 'imposter.lab.admin.ext.control.ApiExplorer',
+                    success: function () {
+                        Opa5.assert.ok(true, 'The API reference (Swagger) section is rendered');
+                    },
+                    errorMessage: 'The API reference section was not found'
+                });
             }
         }
     };
