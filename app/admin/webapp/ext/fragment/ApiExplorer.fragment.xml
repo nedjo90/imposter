@@ -3,6 +3,6 @@
     xmlns="sap.m"
     xmlns:explorer="imposter.lab.admin.ext.control">
     <VBox width="100%">
-        <explorer:ApiExplorer spec="{spec}" height="1000px"/>
+        <explorer:ApiExplorer spec="{spec}" height="100vh"/>
     </VBox>
 </core:FragmentDefinition>

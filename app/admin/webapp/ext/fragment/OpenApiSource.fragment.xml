@@ -12,6 +12,6 @@
                 icon="sap-icon://accept"
                 press="SpecHandler.onApplySpec"/>
         </OverflowToolbar>
-        <editor:CodeEditor value="{spec}" editable="true" language="json" height="760px"/>
+        <editor:CodeEditor value="{spec}" editable="true" language="json" height="100vh"/>
     </VBox>
 </core:FragmentDefinition>
