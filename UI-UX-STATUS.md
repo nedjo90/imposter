@@ -18,6 +18,11 @@ Tests : `test/AdminService.ux.test.ts`, `test/error-templates.test.ts`.
 | U14 | Projet affiché par son nom | libellés enum (OData V4…) |
 | U02 | Colonne Modified | tri par récence, date ranges |
 | U12 | ConfigVersions immuable | — |
+| U37 | Indicateur « déployable ? » (ObjectStatus) | MessageStrip d'aide |
+| U20 | Deploy/generateConfig indisponibles si pas prêt (OperationAvailable) | — |
+| **SOAP** | Éditeur WSDL (XML) + visualiseur Swagger via **WSDL→OpenAPI maison license-clean** (debounce live) + import WSDL + applyWsdl | client try-it (SoapUI/Postman en attendant) |
+
+Tests SOAP : `test/wsdl-to-openapi.test.ts`, `test/AdminService.soap.test.ts`. Converter maison (fast-xml-parser MIT) car tous les moteurs Node passent par apiconnect-wsdl (IBM IPLA, non-redistribuable).
 
 Bugs corrigés (trouvés par les tests) : delay `exactDelayMs`→`exact` ; criticité jamais calculée
 (`virtual (case…)` non évalué) → calcul en `after('READ')` + sur le retour des actions deploy/generateConfig.
