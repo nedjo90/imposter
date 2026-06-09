@@ -8,13 +8,19 @@ snapshots it as versions.
 
 Key capabilities (all tested):
 
-- **REST/SOAP mocks** from an OpenAPI 3.x / Swagger 2.0 spec — `importOpenApi`
+- **Drop anything** — `importSpec` sniffs the uploaded document
+  (`srv/lib/detect.ts`) and routes to the right importer.
+- **REST mocks** from an OpenAPI 3.x / Swagger 2.0 spec — `importOpenApi`
   turns a spec into a project + service + endpoints + responses, then
   `generateConfig` / `deploy` produce and write the canonical Imposter config.
 - **OData mocks** from an uploaded EDMX — `importEdmx` converts EDMX → CSN at
   ingestion and persists it; the **generic provider** (`srv/lib/odata-mock.ts`)
   deploys that CSN into a transient store seeded with synthetic data, so CAP
-  serves `$filter/$top/$skip/$orderby/key` **for real** (de-risks design R1).
+  serves `$filter/$top/$skip/$orderby/key` **for real** (de-risks design R1; the
+  HTTP hot-mount finding is documented in the design's R1 row).
+- **Chaos** — per-response `delay` and `fail` (EmptyResponse / CloseConnection)
+  emitted into the Imposter config.
+- **Security** — an optional per-service API-key gate (`security` block).
 
 > Design rationale lives in the repo root: `../SAAS-CAP-DESIGN.md` (§3.5 front
 > doctrine) and `../INVENTAIRE-IMPOSTER.md`.
