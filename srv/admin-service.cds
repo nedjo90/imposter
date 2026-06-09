@@ -28,7 +28,15 @@ service AdminService @(path: '/admin', requires: 'authenticated-user') {
   };
 
   entity Endpoints      as projection on db.Endpoints;
-  entity Responses      as projection on db.Responses;
+
+  entity Responses as projection on db.Responses actions {
+    /** Clone this response (body/matching/chaos) onto the same endpoint. */
+    action duplicate() returns Responses;
+    /** Add a sibling error response (RFC 7807 / SOAP Fault) for a fixed code. */
+    action addErrorVariant(statusCode : Integer @Common.ValueListWithFixedValues) returns Responses;
+    /** Flip the isTemplate flag. */
+    action toggleTemplate() returns Responses;
+  };
 
   @readonly
   entity ConfigVersions as projection on db.ConfigVersions;

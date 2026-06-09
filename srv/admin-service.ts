@@ -9,6 +9,7 @@ import { writeServiceConfig } from './lib/config-writer.js';
 import { importEdmx as edmxToCsn, entitiesOf } from './lib/edmx.js';
 import type { CsnLike } from './lib/edmx.js';
 import { detectSpecKind } from './lib/detect.js';
+import { errorBody, errorContentType, errorMatchRule } from './lib/error-templates.js';
 
 const { SELECT, INSERT, UPDATE } = cds.ql;
 
@@ -53,9 +54,16 @@ interface EndpointData {
   summary?: string | null;
 }
 
+interface ResponseRow {
+  ID: string;
+  statusCode?: number | null;
+  contentType?: string | null;
+  isTemplate?: boolean | null;
+}
+
 export default class AdminService extends cds.ApplicationService {
   override async init(): Promise<void> {
-    const { Projects, Services } = this.entities;
+    const { Projects, Services, Endpoints, Responses, ConfigVersions } = this.entities;
 
     // Derive a shareable slug from the name when none was supplied.
     this.before('CREATE', Projects, (req) => {
@@ -73,7 +81,103 @@ export default class AdminService extends cds.ApplicationService {
     this.on('importEdmx', (req) => this.onImportEdmx(req));
     this.on('importSpec', (req) => this.onImportSpec(req));
 
+    // U28 — contextual actions on Responses.
+    this.on('duplicate', Responses, (req) => this.onDuplicate(req));
+    this.on('addErrorVariant', Responses, (req) => this.onAddErrorVariant(req));
+    this.on('toggleTemplate', Responses, (req) => this.onToggleTemplate(req));
+
+    // U04 — scope counts / health, computed after read (display-only virtuals).
+    this.after('READ', Projects, (rows) => this.afterReadProjects(rows));
+    this.after('READ', Services, (rows) => this.afterReadServices(rows));
+
+    void Endpoints;
+    void ConfigVersions;
     return super.init();
+  }
+
+  // ─── U28: Responses actions ────────────────────────────────────────────────
+  private async onDuplicate(req: cds.Request): Promise<ResponseRow | undefined> {
+    const { Responses } = this.entities;
+    const ID = keyOf(req);
+    const src = (await SELECT.one.from(Responses, ID)) as (ResponseData & { endpoint_ID?: string }) | null;
+    if (!src) return req.reject(404, `Response ${ID} not found`);
+    const created = await INSERT.into(Responses).entries({
+      endpoint_ID: src.endpoint_ID,
+      statusCode: src.statusCode,
+      contentType: src.contentType,
+      body: src.body,
+      isTemplate: src.isTemplate,
+      delayMs: src.delayMs,
+      matchRule: src.matchRule,
+    });
+    const newID = (created as unknown as { ID?: string })?.ID;
+    return (await SELECT.one.from(Responses, newID ?? ID)) as ResponseRow;
+  }
+
+  private async onAddErrorVariant(req: cds.Request): Promise<ResponseRow | undefined> {
+    const { Responses } = this.entities;
+    const ID = keyOf(req);
+    const { statusCode } = req.data as { statusCode?: number };
+    const code = Number(statusCode) || 500;
+    const src = (await SELECT.one.from(Responses, ID)) as (ResponseData & { endpoint_ID?: string }) | null;
+    if (!src) return req.reject(404, `Response ${ID} not found`);
+    const created = await INSERT.into(Responses).entries({
+      endpoint_ID: src.endpoint_ID,
+      statusCode: code,
+      contentType: errorContentType(src.contentType),
+      body: errorBody(code, src.contentType),
+      isTemplate: false,
+      delayMs: 0,
+      matchRule: errorMatchRule(code),
+    });
+    const newID = (created as unknown as { ID?: string })?.ID;
+    return (await SELECT.one.from(Responses, newID ?? ID)) as ResponseRow;
+  }
+
+  private async onToggleTemplate(req: cds.Request): Promise<ResponseRow | undefined> {
+    const { Responses } = this.entities;
+    const ID = keyOf(req);
+    const src = (await SELECT.one.from(Responses, ID).columns('isTemplate')) as { isTemplate?: boolean } | null;
+    if (!src) return req.reject(404, `Response ${ID} not found`);
+    await UPDATE.entity(Responses, ID).with({ isTemplate: !src.isTemplate });
+    return (await SELECT.one.from(Responses, ID)) as ResponseRow;
+  }
+
+  // ─── U04: display-only scope counts + health ────────────────────────────────
+  private async afterReadProjects(rows: unknown): Promise<void> {
+    const { Services, Endpoints } = this.entities;
+    const list = Array.isArray(rows) ? rows : [rows];
+    for (const row of list) {
+      const p = row as { ID?: string; serviceCount?: number; endpointCount?: number; healthCriticality?: number; healthText?: string };
+      if (!p?.ID) continue;
+      const svcs = (await SELECT.from(Services).where({ project_ID: p.ID }).columns('ID', 'status')) as Array<{ ID: string; status?: string }>;
+      p.serviceCount = svcs.length;
+      const svcIds = svcs.map((s) => s.ID);
+      p.endpointCount = svcIds.length
+        ? ((await SELECT.from(Endpoints).where({ service_ID: { in: svcIds } }).columns('ID')) as unknown[]).length
+        : 0;
+      const live = svcs.filter((s) => s.status === 'live').length;
+      const errored = svcs.filter((s) => s.status === 'error').length;
+      p.healthCriticality = errored > 0 ? 1 : svcs.length > 0 && live === svcs.length ? 3 : 2;
+      p.healthText = `${live}/${svcs.length} live`;
+    }
+  }
+
+  private async afterReadServices(rows: unknown): Promise<void> {
+    const { Endpoints, Responses, ConfigVersions } = this.entities;
+    const list = Array.isArray(rows) ? rows : [rows];
+    for (const row of list) {
+      const s = row as { ID?: string; endpointCount?: number; responseCount?: number; currentRevision?: number };
+      if (!s?.ID) continue;
+      const eps = (await SELECT.from(Endpoints).where({ service_ID: s.ID }).columns('ID')) as Array<{ ID: string }>;
+      s.endpointCount = eps.length;
+      const epIds = eps.map((e) => e.ID);
+      s.responseCount = epIds.length
+        ? ((await SELECT.from(Responses).where({ endpoint_ID: { in: epIds } }).columns('ID')) as unknown[]).length
+        : 0;
+      const last = (await SELECT.one.from(ConfigVersions).where({ service_ID: s.ID }).orderBy('revision desc').columns('revision')) as { revision?: number } | null;
+      s.currentRevision = last?.revision ?? 0;
+    }
   }
 
   /** Read a service's endpoints with their first response, as plain rows. */

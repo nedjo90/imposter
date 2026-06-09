@@ -97,6 +97,26 @@
           "pattern": "Projects({key})/services({key2}):?query:",
           "name": "ServicesObjectPage",
           "target": "ServicesObjectPage"
+        },
+        {
+          "pattern": "Projects({key})/services({key2})/endpoints({key3}):?query:",
+          "name": "EndpointObjectPage",
+          "target": "EndpointObjectPage"
+        },
+        {
+          "pattern": "Projects({key})/services({key2})/endpoints({key3})/responses({key4}):?query:",
+          "name": "ResponseObjectPage",
+          "target": "ResponseObjectPage"
+        },
+        {
+          "pattern": "Services:?query:",
+          "name": "ServicesList",
+          "target": "ServicesList"
+        },
+        {
+          "pattern": "Services({key}):?query:",
+          "name": "ServicesListDetail",
+          "target": "ServicesObjectPage"
         }
       ],
       "targets": {
@@ -160,6 +180,13 @@
             "settings": {
               "editableHeaderContent": false,
               "entitySet": "Services",
+              "navigation": {
+                "endpoints": {
+                  "detail": {
+                    "route": "EndpointObjectPage"
+                  }
+                }
+              },
               "content": {
                 "body": {
                   "sections": {
@@ -170,6 +197,77 @@
                         "placement": "After",
                         "anchor": "Endpoints"
                       }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "EndpointObjectPage": {
+          "type": "Component",
+          "id": "EndpointObjectPage",
+          "name": "sap.fe.templates.ObjectPage",
+          "options": {
+            "settings": {
+              "editableHeaderContent": false,
+              "entitySet": "Endpoints",
+              "navigation": {
+                "responses": {
+                  "detail": {
+                    "route": "ResponseObjectPage"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "ResponseObjectPage": {
+          "type": "Component",
+          "id": "ResponseObjectPage",
+          "name": "sap.fe.templates.ObjectPage",
+          "options": {
+            "settings": {
+              "editableHeaderContent": false,
+              "entitySet": "Responses",
+              "controlConfiguration": {
+                "@com.sap.vocabularies.UI.v1.FieldGroup#Body": {
+                  "fragmentName": "imposter.lab.admin.ext.fragment.ResponseBodyEditor"
+                },
+                "@com.sap.vocabularies.UI.v1.FieldGroup#Matching": {
+                  "fragmentName": "imposter.lab.admin.ext.fragment.ResponseMatchEditor"
+                }
+              }
+            }
+          }
+        },
+        "ServicesList": {
+          "type": "Component",
+          "id": "ServicesList",
+          "name": "sap.fe.templates.ListReport",
+          "options": {
+            "settings": {
+              "entitySet": "Services",
+              "variantManagement": "Page",
+              "initialLoad": "Enabled",
+              "navigation": {
+                "Services": {
+                  "detail": {
+                    "route": "ServicesListDetail"
+                  }
+                }
+              },
+              "controlConfiguration": {
+                "@com.sap.vocabularies.UI.v1.LineItem": {
+                  "tableSettings": {
+                    "type": "ResponsiveTable",
+                    "quickVariantSelection": {
+                      "showCounts": true,
+                      "paths": [
+                        { "annotationPath": "com.sap.vocabularies.UI.v1.SelectionVariant#Draft" },
+                        { "annotationPath": "com.sap.vocabularies.UI.v1.SelectionVariant#Live" },
+                        { "annotationPath": "com.sap.vocabularies.UI.v1.SelectionVariant#Error" }
+                      ]
                     }
                   }
                 }

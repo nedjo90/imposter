@@ -12,11 +12,20 @@ annotate AdminService.Projects with @(
       Title         : { Value: name },
       Description   : { Value: slug }
     },
+    // U04 — health as a coloured DataPoint (ObjectStatus in the line).
+    DataPoint #Health: {
+      Value      : healthText,
+      Criticality: healthCriticality,
+      Title      : 'Health'
+    },
     SelectionFields: [ name, slug ],
     LineItem: [
-      { Value: name,        Label: 'Name' },
-      { Value: slug,        Label: 'Slug' },
-      { Value: description, Label: 'Description' }
+      { Value: name,          Label: 'Name' },
+      { Value: slug,          Label: 'Slug' },
+      { Value: serviceCount,  Label: 'Services' },   // U04 scope
+      { Value: endpointCount, Label: 'Endpoints' },  // U04 scope
+      { $Type: 'UI.DataFieldForAnnotation', Target: '@UI.DataPoint#Health', Label: 'Health' },
+      { Value: modifiedAt,    Label: 'Modified' }     // U02 recency
     ],
     Facets: [
       { $Type: 'UI.ReferenceFacet', ID: 'General',  Label: 'General',  Target: '@UI.FieldGroup#General' },
@@ -36,6 +45,14 @@ annotate AdminService.Projects with @(
   description @title: 'Description'  @UI.MultiLineText;
 };
 
+// U04 — display-only scope counts + health (populated in srv after READ).
+extend projection AdminService.Projects with {
+  virtual null as serviceCount      : Integer @title: 'Services'  @Core.Computed,
+  virtual null as endpointCount     : Integer @title: 'Endpoints' @Core.Computed,
+  virtual null as healthCriticality : Integer @Core.Computed,
+  virtual null as healthText        : String  @title: 'Health'    @Core.Computed
+}
+
 //
 // ─── Services ────────────────────────────────────────────────────────────────
 //
@@ -48,15 +65,31 @@ annotate AdminService.Services with @(
       Title         : { Value: name },
       Description   : { Value: protocol }
     },
-    SelectionFields: [ name, protocol, status ],
+    SelectionFields: [ name, protocol, status, source ],
     LineItem: [
-      { Value: name,     Label: 'Name' },
-      { Value: protocol, Label: 'Protocol' },
-      { Value: basePath, Label: 'Base path' },
-      { Value: status,   Label: 'Status', Criticality: statusCriticality },
+      { Value: name,          Label: 'Name' },
+      { Value: protocol,      Label: 'Protocol' },
+      { Value: basePath,      Label: 'Base path' },
+      { Value: status,        Label: 'Status', Criticality: statusCriticality },
+      { Value: endpointCount, Label: 'Endpoints' },       // U04
+      { Value: currentRevision, Label: 'Revision' },      // U04
+      { Value: modifiedAt,    Label: 'Modified' },         // U02
       { $Type: 'UI.DataFieldForAction', Action: 'AdminService.generateConfig', Label: 'Generate config' },
       { $Type: 'UI.DataFieldForAction', Action: 'AdminService.deploy',         Label: 'Deploy' }
     ],
+    // U03 — quick views by lifecycle (tabs with counts in the List Report).
+    SelectionVariant #Draft: {
+      Text: 'Draft',
+      SelectOptions: [ { $Type: 'UI.SelectOptionType', PropertyName: status, Ranges: [ { Sign: #I, Option: #EQ, Low: 'draft' } ] } ]
+    },
+    SelectionVariant #Live: {
+      Text: 'Live',
+      SelectOptions: [ { $Type: 'UI.SelectOptionType', PropertyName: status, Ranges: [ { Sign: #I, Option: #EQ, Low: 'live' } ] } ]
+    },
+    SelectionVariant #Error: {
+      Text: 'Erreur',
+      SelectOptions: [ { $Type: 'UI.SelectOptionType', PropertyName: status, Ranges: [ { Sign: #I, Option: #EQ, Low: 'error' } ] } ]
+    },
     Facets: [
       { $Type: 'UI.ReferenceFacet', ID: 'General',   Label: 'General',   Target: '@UI.FieldGroup#General' },
       { $Type: 'UI.ReferenceFacet', ID: 'Endpoints', Label: 'Endpoints', Target: 'endpoints/@UI.LineItem' }
@@ -79,6 +112,8 @@ annotate AdminService.Services with @(
   sourceUri @title: 'Source URI';
   basePath @title: 'Base path';
   status   @title: 'Status';
+  // U14 — show the parent project's name, never its UUID.
+  project  @Common.Text: project.name  @Common.TextArrangement: #TextOnly;
 };
 
 // Virtual criticality used to colour the status column (1 red, 2 yellow, 3 green).
@@ -89,7 +124,11 @@ extend projection AdminService.Services with {
       when 'error' then 1
       else 2
     end
-  ) as statusCriticality : Integer
+  ) as statusCriticality : Integer,
+  // U04 — display-only counts (populated in srv after READ).
+  virtual null as endpointCount   : Integer @title: 'Endpoints' @Core.Computed,
+  virtual null as responseCount   : Integer @title: 'Responses' @Core.Computed,
+  virtual null as currentRevision : Integer @title: 'Revision'  @Core.Computed
 }
 
 //
@@ -97,6 +136,14 @@ extend projection AdminService.Services with {
 //
 annotate AdminService.Endpoints with @(
   UI: {
+    // U21 — header so the Endpoint Object Page reads "GET /orders".
+    HeaderInfo: {
+      $Type         : 'UI.HeaderInfoType',
+      TypeName      : 'Endpoint',
+      TypeNamePlural: 'Endpoints',
+      Title         : { Value: path },
+      Description   : { Value: method }
+    },
     LineItem: [
       { Value: method,      Label: 'Method' },
       { Value: path,        Label: 'Path' },
@@ -128,22 +175,47 @@ annotate AdminService.Endpoints with @(
 //
 annotate AdminService.Responses with @(
   UI: {
+    // U21 — Response Object Page header "200 · application/json".
+    HeaderInfo: {
+      $Type         : 'UI.HeaderInfoType',
+      TypeName      : 'Response',
+      TypeNamePlural: 'Responses',
+      Title         : { Value: statusCode },
+      Description   : { Value: contentType }
+    },
     LineItem: [
-      { Value: statusCode,  Label: 'Status' },
+      { Value: statusCode,  Label: 'Status', Criticality: statusCriticality }, // U05/U28
       { Value: contentType, Label: 'Content-Type' },
       { Value: delayMs,     Label: 'Delay (ms)' },
-      { Value: isTemplate,  Label: 'Template' }
+      { Value: isTemplate,  Label: 'Template' },
+      // U28 — contextual authoring actions.
+      { $Type: 'UI.DataFieldForAction', Action: 'AdminService.duplicate',       Label: 'Duplicate' },
+      { $Type: 'UI.DataFieldForAction', Action: 'AdminService.addErrorVariant', Label: 'Add error variant' },
+      { $Type: 'UI.DataFieldForAction', Action: 'AdminService.toggleTemplate',  Label: 'Toggle template' }
     ],
-    FieldGroup #General: {
+    Identification: [
+      { $Type: 'UI.DataFieldForAction', Action: 'AdminService.duplicate',       Label: 'Duplicate' },
+      { $Type: 'UI.DataFieldForAction', Action: 'AdminService.addErrorVariant', Label: 'Add error variant' },
+      { $Type: 'UI.DataFieldForAction', Action: 'AdminService.toggleTemplate',  Label: 'Toggle template' }
+    ],
+    // U22 — four semantic sections: Identity / Body / Matching / Chaos.
+    Facets: [
+      { $Type: 'UI.ReferenceFacet', ID: 'Identity', Label: 'Identité', Target: '@UI.FieldGroup#Identity' },
+      { $Type: 'UI.ReferenceFacet', ID: 'Body',     Label: 'Corps',    Target: '@UI.FieldGroup#Body' },
+      { $Type: 'UI.ReferenceFacet', ID: 'Matching', Label: 'Matching', Target: '@UI.FieldGroup#Matching' },
+      { $Type: 'UI.ReferenceFacet', ID: 'Chaos',    Label: 'Chaos',    Target: '@UI.FieldGroup#Chaos' }
+    ],
+    FieldGroup #Identity: { Data: [ { Value: statusCode }, { Value: contentType }, { Value: isTemplate } ] },
+    FieldGroup #Body:     { Data: [ { Value: body } ] },
+    FieldGroup #Matching: { Data: [ { Value: matchRule } ] },
+    FieldGroup #Chaos: {
       Data: [
-        { Value: statusCode },
-        { Value: contentType },
+        { $Type: 'UI.DataFieldForAnnotation', Target: '@UI.DataPoint#Delay', Label: 'Latence' },
         { Value: delayMs },
-        { Value: fail },
-        { Value: isTemplate },
-        { Value: body }
+        { Value: fail }
       ]
-    }
+    },
+    DataPoint #Delay: { Value: delayMs, Title: 'Latence (ms)', Criticality: delayCriticality }
   }
 ) {
   statusCode  @title: 'Status code';
@@ -152,7 +224,37 @@ annotate AdminService.Responses with @(
   isTemplate  @title: 'Template';
   delayMs     @title: 'Delay (ms)';
   fail        @title: 'Failure mode';
+  matchRule   @title: 'Match rule'  @UI.MultiLineText;  // U22 — expose matchRule
 };
+
+// U05/U22/U28 — response criticalities (pure SQL projection virtuals).
+extend projection AdminService.Responses with {
+  virtual (
+    case
+      when statusCode >= 500 then 1
+      when statusCode >= 400 then 2
+      else 3
+    end
+  ) as statusCriticality : Integer,
+  virtual (
+    case
+      when fail is not null then 1
+      when delayMs >= 3000  then 2
+      else 3
+    end
+  ) as delayCriticality : Integer
+}
+
+//
+// ─── ConfigVersions — U12: an immutable audit snapshot ───────────────────────
+//
+annotate AdminService.ConfigVersions with @(
+  Capabilities: {
+    InsertRestrictions: { Insertable: false },
+    UpdateRestrictions: { Updatable: false },
+    DeleteRestrictions: { Deletable: false }
+  }
+);
 
 //
 // ─── Services: actions on the Object Page header ─────────────────────────────
