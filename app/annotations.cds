@@ -234,6 +234,11 @@ annotate AdminService.Responses with @(
       { $Type: 'UI.DataFieldForAction', Action: 'AdminService.addErrorVariant', Label: 'Add error variant' },
       { $Type: 'UI.DataFieldForAction', Action: 'AdminService.toggleTemplate',  Label: 'Toggle template' }
     ],
+    // U26/U27 — responses ordered by status code (2xx → 4xx → 5xx).
+    PresentationVariant: {
+      SortOrder      : [ { Property: statusCode, Descending: false } ],
+      Visualizations : [ '@UI.LineItem' ]
+    },
     // U22 — four semantic sections: Identity / Body / Matching / Chaos.
     Facets: [
       { $Type: 'UI.ReferenceFacet', ID: 'Identity', Label: 'Identité', Target: '@UI.FieldGroup#Identity' },

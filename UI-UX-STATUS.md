@@ -20,6 +20,16 @@ Tests : `test/AdminService.ux.test.ts`, `test/error-templates.test.ts`.
 | U12 | ConfigVersions immuable | — |
 | U37 | Indicateur « déployable ? » (ObjectStatus) | MessageStrip d'aide |
 | U20 | Deploy/generateConfig indisponibles si pas prêt (OperationAvailable) | — |
+| U17 | KPI header Object Page Projet (Services/Endpoints/Santé) | — |
+| U19 | KPI header Service (statut + déployable) | — |
+| U34 | Historique ConfigVersions (facet + LineItem) sur Service OP | action Restaurer |
+| U04-L | Micro-chart Harvey-Ball (mix statut) en colonne List Projets | — |
+| U15 | Criticité sur delayMs (Responses) | reste « sans body » |
+| U16 | Clé d'API éditable dans le form Service ; csn readonly | FieldControl dynamique |
+| U02-bis | Tri par récence (PresentationVariant modifiedAt desc) + filtre date | — |
+| U26/U27 | Tri natif des Responses (par statusCode) | groupement |
+| SOAP-gen | Génération de config Imposter SOAP (plugin:soap) au generateConfig/deploy | rewrite soap:address vers /m/&lt;slug&gt; |
+| U11/U39 | Contrôle réutilisable EmptyState (IllustratedMessage) | câblage par écran |
 | **SOAP** | Éditeur WSDL (XML) + visualiseur Swagger via **WSDL→OpenAPI maison license-clean** (debounce live) + import WSDL + applyWsdl | client try-it (SoapUI/Postman en attendant) |
 
 Tests SOAP : `test/wsdl-to-openapi.test.ts`, `test/AdminService.soap.test.ts`. Converter maison (fast-xml-parser MIT) car tous les moteurs Node passent par apiconnect-wsdl (IBM IPLA, non-redistribuable).
