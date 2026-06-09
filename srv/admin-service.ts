@@ -1,6 +1,5 @@
 import cds from '@sap/cds';
 import { join } from 'node:path';
-import { readFile } from 'node:fs/promises';
 import slugify from 'slugify';
 import { buildConfigFromModel } from './lib/model-to-imposter.js';
 import type { EndpointRow } from './lib/model-to-imposter.js';
@@ -74,30 +73,7 @@ export default class AdminService extends cds.ApplicationService {
     this.on('importEdmx', (req) => this.onImportEdmx(req));
     this.on('importSpec', (req) => this.onImportSpec(req));
 
-    // Pre-load a demo OpenAPI service on boot so the UI has data to explore.
-    cds.once('served', () => void this.seedDemoSpec());
-
     return super.init();
-  }
-
-  /** Pre-load the bundled SmartyPro OpenAPI as a ready-to-explore service. */
-  private async seedDemoSpec(): Promise<void> {
-    const { Projects } = this.entities;
-    const existing = (await SELECT.one
-      .from(Projects)
-      .where({ slug: 'smartyproopenapi' })
-      .columns('ID')) as { ID: string } | null;
-    if (existing) return;
-    const spec = await readFile(
-      join(cds.root, 'srv', 'seed', 'smartypro.openapi.json'),
-      'utf8',
-    ).catch(() => null);
-    if (!spec) return;
-    // Runs as the privileged user so the seed bypasses the service's auth.
-    const privileged = (cds.User as unknown as { privileged: object }).privileged;
-    await cds.tx({ user: privileged }, () =>
-      this.send('importOpenApi', { name: 'smartypro.openapi', spec }),
-    );
   }
 
   /** Read a service's endpoints with their first response, as plain rows. */
