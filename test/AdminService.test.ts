@@ -94,4 +94,56 @@ describe('AdminService', () => {
     expect(services.value).to.have.lengthOf(1);
     expect(services.value[0].name).to.equal('Svc A');
   });
+
+  it('imports an OpenAPI spec into a project, endpoints and responses', async () => {
+    const spec = JSON.stringify({
+      openapi: '3.0.0',
+      info: { title: 'Widget API', version: '1.0.0' },
+      paths: {
+        '/widgets': {
+          get: {
+            operationId: 'listWidgets',
+            responses: { '200': { content: { 'application/json': { example: [{ id: 1 }] } } } },
+          },
+        },
+        '/widgets/{id}': {
+          get: {
+            operationId: 'getWidget',
+            responses: { '200': { content: { 'application/json': { example: { id: 1 } } } } },
+          },
+          delete: { responses: {} }, // skipped: no responses defined
+        },
+      },
+    });
+
+    const result = (await POST('/admin/importOpenApi', { name: 'Widget API', spec })).data as {
+      projectId: string;
+      serviceId: string;
+      imported: number;
+      skipped: number;
+    };
+    expect(result.imported).to.equal(2);
+    expect(result.skipped).to.equal(1);
+    expect(result.projectId).to.be.a('string');
+
+    const endpoints = (
+      await GET(`/admin/Endpoints?$filter=service_ID eq ${result.serviceId}&$select=operationId`)
+    ).data;
+    expect(endpoints.value).to.have.lengthOf(2);
+
+    const responses = (
+      await GET(`/admin/Responses?$filter=endpoint_ID eq ${endpoints.value[0].ID}&$select=body`)
+    ).data;
+    expect(responses.value).to.have.lengthOf(1);
+  });
+
+  it('rejects an import without a valid OpenAPI document', async () => {
+    let rejected = false;
+    try {
+      await POST('/admin/importOpenApi', { name: 'Bad', spec: 'not-a-spec' });
+    } catch {
+      rejected = true;
+    }
+    expect(rejected).to.equal(true);
+  });
 });

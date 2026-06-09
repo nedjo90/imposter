@@ -3,7 +3,8 @@ import { join } from 'node:path';
 import slugify from 'slugify';
 import { buildConfigFromModel } from './lib/model-to-imposter.js';
 import type { EndpointRow } from './lib/model-to-imposter.js';
-import { toImposterYaml } from './lib/imposter-yaml.js';
+import { toImposterYaml, loadSpec } from './lib/imposter-yaml.js';
+import { openapiToImposter } from './lib/openapi-to-imposter.js';
 import { writeServiceConfig } from './lib/config-writer.js';
 
 const { SELECT, INSERT, UPDATE } = cds.ql;
@@ -62,6 +63,7 @@ export default class AdminService extends cds.ApplicationService {
     this.on('generateConfig', Services, (req) => this.onGenerateConfig(req));
     this.on('deploy', Services, (req) => this.onDeploy(req));
     this.on('fork', Projects, (req) => this.onFork(req));
+    this.on('importOpenApi', (req) => this.onImportOpenApi(req));
 
     return super.init();
   }
@@ -198,4 +200,88 @@ export default class AdminService extends cds.ApplicationService {
       .columns('ID')) as { ID: string } | null;
     return created ?? undefined;
   }
+
+  /**
+   * Import an OpenAPI document: create a Project + Service and populate its
+   * Endpoints/Responses from the spec, reusing the (tested) spec transform.
+   */
+  private async onImportOpenApi(req: cds.Request): Promise<ImportResult | undefined> {
+    const { Projects, Services } = this.entities;
+    const { name, spec } = req.data as { name?: string; spec?: string };
+    if (!name || !spec) return req.reject(400, 'Both "name" and "spec" are required');
+
+    let parsed: ReturnType<typeof loadSpec>;
+    try {
+      parsed = loadSpec(spec);
+    } catch {
+      return req.reject(400, 'The spec is not valid JSON or YAML');
+    }
+    if (!parsed || typeof parsed !== 'object' || !parsed.paths) {
+      return req.reject(400, 'The document has no OpenAPI paths');
+    }
+
+    const slug = await this.uniqueSlug(slugify(name, { lower: true, strict: true }));
+    const result = openapiToImposter(parsed, { basePath: `/m/${slug}` });
+
+    const endpoints = result.endpoints.map((ep) => ({
+      operationId: ep.operationId,
+      method: ep.method,
+      path: ep.path,
+      summary: ep.summary,
+      responses: [
+        { statusCode: ep.statusCode, contentType: ep.contentType, body: ep.body },
+      ],
+    }));
+
+    await INSERT.into(Projects).entries({
+      slug,
+      name,
+      description: `Imported from OpenAPI — ${result.report.imported} operation(s)`,
+      services: [
+        {
+          name,
+          protocol: 'rest',
+          source: 'openapi',
+          basePath: `/${slug}`,
+          status: 'draft',
+          endpoints,
+        },
+      ],
+    });
+
+    const project = (await SELECT.one
+      .from(Projects)
+      .where({ slug })
+      .columns('ID')) as { ID: string } | null;
+    const service = (await SELECT.one
+      .from(Services)
+      .where({ project_ID: project?.ID })
+      .columns('ID')) as { ID: string } | null;
+
+    return {
+      projectId: project?.ID ?? '',
+      serviceId: service?.ID ?? '',
+      imported: result.report.imported,
+      skipped: result.report.skipped.length,
+    };
+  }
+
+  /** Ensure the project slug is unique by appending -2, -3, … if needed. */
+  private async uniqueSlug(base: string): Promise<string> {
+    const { Projects } = this.entities;
+    const root = base || 'imported';
+    for (let n = 1; n < 1000; n += 1) {
+      const candidate = n === 1 ? root : `${root}-${n}`;
+      const existing = await SELECT.one.from(Projects).where({ slug: candidate }).columns('ID');
+      if (!existing) return candidate;
+    }
+    return `${root}-${Math.floor(performance.now())}`;
+  }
+}
+
+interface ImportResult {
+  projectId: string;
+  serviceId: string;
+  imported: number;
+  skipped: number;
 }

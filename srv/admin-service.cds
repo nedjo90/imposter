@@ -30,4 +30,19 @@ service AdminService @(path: '/admin', requires: 'authenticated-user') {
 
   @readonly
   entity ConfigVersions as projection on db.ConfigVersions;
+
+  /** Result of importing an OpenAPI document. */
+  type ImportResult {
+    projectId : UUID;
+    serviceId : UUID;
+    imported  : Integer;
+    skipped   : Integer;
+  }
+
+  /**
+   * Import an OpenAPI (3.x / Swagger 2.0) document: create a project + service
+   * and populate its endpoints and responses from the spec. The "drop a spec,
+   * get a mock" entry point.
+   */
+  action importOpenApi(name : String, spec : LargeString) returns ImportResult;
 }
