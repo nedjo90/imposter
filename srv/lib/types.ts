@@ -57,7 +57,9 @@ export interface ImposterSecurity {
   default: 'Deny' | 'Permit';
   conditions: {
     effect: 'Permit' | 'Deny';
-    requestHeaders: Record<string, { value: string; operator?: string }>;
+    // Simple form (`Header: value`). Imposter's extended form
+    // (`Header: { value, operator }`) NPEs at request time in 4.9.2.
+    requestHeaders: Record<string, string>;
   }[];
 }
 
@@ -82,8 +84,8 @@ export interface ImposterResponse {
   file?: string;
   /** Inline content (used when there is no file). */
   content?: string;
-  /** Chaos: fixed delay in milliseconds before responding. */
-  delay?: { exactDelayMs: number };
+  /** Chaos: fixed delay in milliseconds before responding (Imposter `delay.exact`). */
+  delay?: { exact: number };
   /** Chaos: failure simulation (`EmptyResponse` | `CloseConnection`). */
   fail?: string;
 }

@@ -30,6 +30,34 @@ test('imports a GET operation into a resource + response file', () => {
   assert.equal(r.files[0].content, JSON.stringify([{ id: 1 }], null, 2));
 });
 
+test('imports several paths and methods, preserving path parameters', () => {
+  const ex = { content: { 'application/json': { example: { ok: true } } } };
+  const spec: OpenApiSpec = {
+    openapi: '3.0.0',
+    paths: {
+      '/pets': {
+        get: { operationId: 'listPets', responses: { '200': ex } },
+        post: { operationId: 'createPet', responses: { '201': ex } },
+      },
+      '/pets/{petId}': {
+        get: { operationId: 'getPet', responses: { '200': ex } },
+        delete: { operationId: 'deletePet', responses: { '204': { description: 'gone' } } },
+      },
+    },
+  };
+  const r = openapiToImposter(spec, { basePath: '/m/zoo' });
+  assert.equal(r.report.imported, 4);
+  const methods = r.config.resources.map((res) => `${res.method} ${res.path}`).sort();
+  assert.deepEqual(methods, [
+    'DELETE /pets/{petId}',
+    'GET /pets',
+    'GET /pets/{petId}',
+    'POST /pets',
+  ]);
+  // path parameters are preserved verbatim for Imposter templating
+  assert.ok(r.config.resources.some((res) => res.path === '/pets/{petId}'));
+});
+
 test('partial success: an operation without responses is skipped with a reason', () => {
   const spec: OpenApiSpec = { openapi: '3.0.0', paths: { '/x': { delete: { responses: {} } } } };
   const r = openapiToImposter(spec, { basePath: '/m/x' });
@@ -195,7 +223,7 @@ test('model-to-imposter emits chaos (delay + fail) when set', () => {
     },
   ]);
   const resp = config.resources[0].response;
-  assert.deepEqual(resp.delay, { exactDelayMs: 500 });
+  assert.deepEqual(resp.delay, { exact: 500 });
   assert.equal(resp.fail, 'EmptyResponse');
 });
 
@@ -220,7 +248,7 @@ test('model-to-imposter gates the mock behind an API key when configured', () =>
   );
   assert.equal(config.security?.default, 'Deny');
   assert.equal(config.security?.conditions[0].effect, 'Permit');
-  assert.equal(config.security?.conditions[0].requestHeaders['X-Api-Key'].value, 'secret-123');
+  assert.equal(config.security?.conditions[0].requestHeaders['X-Api-Key'], 'secret-123');
 });
 
 test('model-to-imposter has no security block without an API key', () => {

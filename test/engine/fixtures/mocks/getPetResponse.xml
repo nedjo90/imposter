@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<soapenv:Envelope xmlns:soapenv="http://schemas.xmlsoap.org/soap/envelope/">
+  <soapenv:Header/>
+  <soapenv:Body>
+    <getPetResponse xmlns="urn:petsvc">
+      <id>7</id>
+      <name>Rex</name>
+    </getPetResponse>
+  </soapenv:Body>
+</soapenv:Envelope>

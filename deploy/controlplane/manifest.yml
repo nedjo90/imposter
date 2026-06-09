@@ -1,0 +1,35 @@
+# Full control-plane (CAP Node + Fiori Elements) on Cloud Foundry — build-free.
+# nodejs_buildpack runs `npm start` (cds-serve). Pushed from the poc/ root
+# (path: ../..). A PoC-only profile relaxes the productive config:
+#   CDS_ENV=cf-poc  -> auth: dummy, sqlite in-memory + CSV seed, BTP-only
+#                      required services (xsuaa/html5-repo/connectivity/
+#                      destinations/app-logging) disabled.
+#   NPM_CONFIG_PRODUCTION=false -> install devDeps (tsx, @cap-js/sqlite,
+#                      cds-plugin-ui5) needed to serve TS + the Fiori app.
+# IMPOSTER_URL points at the data-plane; IMPOSTER_API_KEY is set out-of-band
+# (cf set-env, never in git). The /m/** proxy + /healthz live in srv/server.ts.
+#
+# Productionising (done together): deploy via mta.yaml with XSUAA + an app
+# router + HTML5 repo + HANA, and co-locate Imposter as a sidecar (localhost).
+applications:
+  - name: imposter-lab
+    path: ../..
+    memory: 768M
+    disk_quota: 2048M
+    instances: 1
+    buildpacks:
+      - nodejs_buildpack
+    command: npm start
+    health-check-type: port
+    env:
+      CDS_ENV: cf-poc
+      NPM_CONFIG_PRODUCTION: "false"
+      CDS_TYPESCRIPT: "true"
+      DEPLOY_IN_MEMORY: "true"
+      SERVE_UI_DIST: "true"
+      IMPOSTER_URL: https://imposter-dataplane.cfapps.us10-001.hana.ondemand.com
+      # NOTE: NODE_OPTIONS=--import tsx is set at LAUNCH via .profile (not here):
+      # as a staging env var it would break the buildpack's `npm install`, since
+      # tsx isn't installed yet when npm starts.
+    routes:
+      - route: imposter-lab.cfapps.us10-001.hana.ondemand.com

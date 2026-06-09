@@ -1,0 +1,7 @@
+---
+plugin: soap
+wsdlFile: pet.wsdl
+resources:
+  - operation: getPet
+    response:
+      file: getPetResponse.xml

@@ -19,3 +19,27 @@ test('returns unknown for unrecognised content', () => {
   assert.equal(detectSpecKind('just some prose'), 'unknown');
   assert.equal(detectSpecKind('{"foo":"bar"}'), 'unknown');
 });
+
+test('handles empty / whitespace-only input', () => {
+  assert.equal(detectSpecKind(''), 'unknown');
+  assert.equal(detectSpecKind('   \n\t  '), 'unknown');
+});
+
+test('a WSDL/SOAP document is not misclassified as EDMX or OpenAPI', () => {
+  const wsdl =
+    '<?xml version="1.0"?>\n<wsdl:definitions xmlns:wsdl="http://schemas.xmlsoap.org/wsdl/">' +
+    '<wsdl:service name="X"/></wsdl:definitions>';
+  assert.equal(detectSpecKind(wsdl), 'unknown');
+});
+
+test('detects OpenAPI even with leading whitespace / BOM-like padding and YAML comments', () => {
+  assert.equal(detectSpecKind('\n\n   {"openapi":"3.1.0","paths":{}}'), 'openapi');
+  assert.equal(detectSpecKind('# my api\n\nopenapi: 3.0.1\npaths: {}'), 'openapi');
+});
+
+test('detects EDMX regardless of element casing / attributes', () => {
+  assert.equal(
+    detectSpecKind('<edmx:Edmx xmlns:edmx="http://docs.oasis-open.org/odata/ns/edmx" Version="4.01">'),
+    'edmx',
+  );
+});

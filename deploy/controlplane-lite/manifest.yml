@@ -1,0 +1,21 @@
+# Lite control-plane on Cloud Foundry: pure-Node proxy, public route.
+#
+# IMPOSTER_URL targets Imposter's PUBLIC https route. The cleaner topology is the
+# INTERNAL route (http://imposter.apps.internal:8080) + a container-to-container
+# network policy — but creating that policy needs the `network.write` UAA scope,
+# which the trial user lacks. The internal route stays mapped; flip IMPOSTER_URL
+# back to it and run `cf add-network-policy controlplane-lite imposter --port 8080`
+# once an org admin grants the scope.
+applications:
+  - name: controlplane-lite
+    memory: 128M
+    disk_quota: 256M
+    instances: 1
+    buildpacks:
+      - nodejs_buildpack
+    health-check-type: http
+    health-check-http-endpoint: /health
+    env:
+      IMPOSTER_URL: https://imposter-dataplane.cfapps.us10-001.hana.ondemand.com
+    routes:
+      - route: imposter-mock.cfapps.us10-001.hana.ondemand.com

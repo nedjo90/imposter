@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<soapenv:Envelope xmlns:soapenv="http://schemas.xmlsoap.org/soap/envelope/">
+  <soapenv:Header/>
+  <soapenv:Body>
+    <getBalanceResponse xmlns="urn:bank">
+      <account>ACC-100</account>
+      <balance>1337.42</balance>
+    </getBalanceResponse>
+  </soapenv:Body>
+</soapenv:Envelope>

@@ -1,0 +1,37 @@
+# REST mock (data-plane). Served by Imposter under basePath /m/petstore.
+# The control-plane forwards /m/** verbatim, so the public path is /m/petstore/pets.
+---
+plugin: rest
+basePath: /m/petstore
+
+# API-key gate (default-Deny + Permit on X-Api-Key). The key is injected at
+# runtime from the IMPOSTER_API_KEY env var (never hard-coded). Imposter allows
+# only ONE root security block and applies it to THIS plugin config's endpoints,
+# so it protects the REST mock. SOAP is privatised by co-locating Imposter as a
+# control-plane sidecar (localhost-only) — see deploy/README.md.
+security:
+  default: Deny
+  conditions:
+    - effect: Permit
+      requestHeaders:
+        X-Api-Key: "${env.IMPOSTER_API_KEY}"
+
+resources:
+  - method: GET
+    path: /pets
+    response:
+      statusCode: 200
+      file: listPets.json
+      headers:
+        Content-Type: application/json
+
+  - method: POST
+    path: /pets
+    response:
+      statusCode: 201
+      file: createPet.json
+      headers:
+        Content-Type: application/json
+      # Chaos: exact 400ms latency before the response is sent.
+      delay:
+        exact: 400

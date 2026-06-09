@@ -1,0 +1,16 @@
+---
+plugin: rest
+basePath: /s
+security:
+  default: Deny
+  conditions:
+    - effect: Permit
+      requestHeaders:
+        X-Api-Key: "${env.IMPOSTER_API_KEY}"
+resources:
+  - method: GET
+    path: /ping
+    response:
+      statusCode: 200
+      file: ping.json
+      headers: { Content-Type: application/json }

@@ -1,0 +1,18 @@
+# Imposter data-plane on Cloud Foundry.
+# Build-free: binary_buildpack runs a bundled JRE 21 + the stock imposter.jar.
+# The jar and jre/ are NOT in git (too large) — deploy.sh stages them next to
+# this manifest before `cf push`. See deploy/README.md.
+applications:
+  - name: imposter
+    memory: 1G
+    disk_quota: 1024M
+    instances: 1
+    buildpacks:
+      - binary_buildpack
+    command: ./start.sh
+    health-check-type: port
+    # During bring-up we expose a public route to validate REST+SOAP directly.
+    # The target topology keeps Imposter on an INTERNAL route only (see deploy.sh
+    # `--internal`), reachable solely through the control-plane proxy.
+    routes:
+      - route: imposter-dataplane.cfapps.us10-001.hana.ondemand.com

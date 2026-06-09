@@ -1,0 +1,77 @@
+# REST mock exercising: list, item-by-id (type:array), POST+delay, PUT, DELETE,
+# query-param matching, header matching, JSON-body (JsonPath) matching, and a
+# failure injection.
+---
+plugin: rest
+basePath: /api
+contentType: application/json
+
+resources:
+  - method: GET
+    path: /orders
+    response:
+      statusCode: 200
+      file: orders.json
+
+  # type:array enables item-by-id lookup against the JSON array file
+  - method: GET
+    path: /orders/{id}
+    type: array
+    response:
+      statusCode: 200
+      file: orders.json
+
+  - method: POST
+    path: /orders
+    response:
+      statusCode: 201
+      file: created-order.json
+      headers:
+        Location: /api/orders/3
+      delay:
+        exact: 300
+
+  - method: PUT
+    path: /orders/{id}
+    response:
+      statusCode: 200
+      file: created-order.json
+
+  - method: DELETE
+    path: /orders/{id}
+    response:
+      statusCode: 204
+
+  # conditional: only matches when ?status=shipped
+  - method: GET
+    path: /orders-by-status
+    queryParams:
+      status: shipped
+    response:
+      statusCode: 200
+      file: shipped.json
+
+  # conditional: only matches header X-Tenant: acme
+  - method: GET
+    path: /tenant
+    requestHeaders:
+      X-Tenant: acme
+    response:
+      statusCode: 200
+      file: tenant.json
+
+  # conditional: matches a JSON body via JsonPath
+  - method: POST
+    path: /commands
+    requestBody:
+      jsonPath: $.action
+      value: cancel
+    response:
+      statusCode: 202
+      file: accepted.json
+
+  # failure injection
+  - method: GET
+    path: /flaky
+    response:
+      fail: EmptyResponse

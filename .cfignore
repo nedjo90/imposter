@@ -1,0 +1,10 @@
+node_modules
+app/admin/node_modules
+gen
+.git
+*.log
+deploy/.cache
+deploy/imposter/jre
+deploy/imposter/engine
+deploy/controlplane-lite/node_modules
+test

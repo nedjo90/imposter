@@ -1,0 +1,5 @@
+[
+  { "id": 1, "name": "Rex", "species": "dog" },
+  { "id": 2, "name": "Whiskers", "species": "cat" },
+  { "id": 3, "name": "Bubbles", "species": "fish" }
+]

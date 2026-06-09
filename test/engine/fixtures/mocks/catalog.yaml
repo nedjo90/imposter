@@ -1,0 +1,41 @@
+openapi: 3.0.0
+info:
+  title: Catalog API
+  version: 1.0.0
+paths:
+  /catalog/items:
+    get:
+      summary: List catalog items
+      responses:
+        '200':
+          description: items
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    sku:
+                      type: string
+                      example: SKU-001
+                    price:
+                      type: number
+                      example: 9.99
+  /catalog/items/{id}:
+    get:
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: item
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  sku: { type: string, example: SKU-001 }
+                  price: { type: number, example: 9.99 }

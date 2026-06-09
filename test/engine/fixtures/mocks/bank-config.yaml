@@ -1,0 +1,12 @@
+---
+plugin: soap
+wsdlFile: bank.wsdl
+resources:
+  # operation matching: getBalance returns a canned envelope …
+  - operation: getBalance
+    response:
+      file: getBalanceResponse.xml
+  # … while transfer returns a SOAP fault (status 500 → fault generated from WSDL)
+  - operation: transfer
+    response:
+      statusCode: 500

@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<wsdl:definitions xmlns:wsdl="http://schemas.xmlsoap.org/wsdl/"
+                  xmlns:soap="http://schemas.xmlsoap.org/wsdl/soap/"
+                  xmlns:tns="urn:bank"
+                  xmlns:xsd="http://www.w3.org/2001/XMLSchema"
+                  targetNamespace="urn:bank" name="BankSvc">
+  <wsdl:types>
+    <xsd:schema targetNamespace="urn:bank" xmlns:xsd="http://www.w3.org/2001/XMLSchema" elementFormDefault="qualified">
+      <xsd:element name="getBalanceRequest">
+        <xsd:complexType><xsd:sequence><xsd:element name="account" type="xsd:string"/></xsd:sequence></xsd:complexType>
+      </xsd:element>
+      <xsd:element name="getBalanceResponse">
+        <xsd:complexType><xsd:sequence>
+          <xsd:element name="account" type="xsd:string"/>
+          <xsd:element name="balance" type="xsd:decimal"/>
+        </xsd:sequence></xsd:complexType>
+      </xsd:element>
+      <xsd:element name="transferRequest">
+        <xsd:complexType><xsd:sequence>
+          <xsd:element name="from" type="xsd:string"/>
+          <xsd:element name="to" type="xsd:string"/>
+          <xsd:element name="amount" type="xsd:decimal"/>
+        </xsd:sequence></xsd:complexType>
+      </xsd:element>
+      <xsd:element name="transferResponse">
+        <xsd:complexType><xsd:sequence><xsd:element name="ok" type="xsd:boolean"/></xsd:sequence></xsd:complexType>
+      </xsd:element>
+      <xsd:element name="insufficientFunds">
+        <xsd:complexType><xsd:sequence><xsd:element name="message" type="xsd:string"/></xsd:sequence></xsd:complexType>
+      </xsd:element>
+    </xsd:schema>
+  </wsdl:types>
+  <wsdl:message name="getBalanceRequestMessage"><wsdl:part name="parameters" element="tns:getBalanceRequest"/></wsdl:message>
+  <wsdl:message name="getBalanceResponseMessage"><wsdl:part name="parameters" element="tns:getBalanceResponse"/></wsdl:message>
+  <wsdl:message name="transferRequestMessage"><wsdl:part name="parameters" element="tns:transferRequest"/></wsdl:message>
+  <wsdl:message name="transferResponseMessage"><wsdl:part name="parameters" element="tns:transferResponse"/></wsdl:message>
+  <wsdl:message name="transferFaultMessage"><wsdl:part name="parameters" element="tns:insufficientFunds"/></wsdl:message>
+  <wsdl:portType name="BankPortType">
+    <wsdl:operation name="getBalance">
+      <wsdl:input message="tns:getBalanceRequestMessage"/>
+      <wsdl:output message="tns:getBalanceResponseMessage"/>
+    </wsdl:operation>
+    <wsdl:operation name="transfer">
+      <wsdl:input message="tns:transferRequestMessage"/>
+      <wsdl:output message="tns:transferResponseMessage"/>
+      <wsdl:fault name="insufficientFunds" message="tns:transferFaultMessage"/>
+    </wsdl:operation>
+  </wsdl:portType>
+  <wsdl:binding name="BankBinding" type="tns:BankPortType">
+    <soap:binding style="document" transport="http://schemas.xmlsoap.org/soap/http"/>
+    <wsdl:operation name="getBalance">
+      <soap:operation soapAction="urn:bank:getBalance" style="document"/>
+      <wsdl:input><soap:body use="literal"/></wsdl:input>
+      <wsdl:output><soap:body use="literal"/></wsdl:output>
+    </wsdl:operation>
+    <wsdl:operation name="transfer">
+      <soap:operation soapAction="urn:bank:transfer" style="document"/>
+      <wsdl:input><soap:body use="literal"/></wsdl:input>
+      <wsdl:output><soap:body use="literal"/></wsdl:output>
+      <wsdl:fault name="insufficientFunds"><soap:fault name="insufficientFunds" use="literal"/></wsdl:fault>
+    </wsdl:operation>
+  </wsdl:binding>
+  <wsdl:service name="BankSvc">
+    <wsdl:port name="BankPort" binding="tns:BankBinding">
+      <soap:address location="http://localhost:8080/soap/bank"/>
+    </wsdl:port>
+  </wsdl:service>
+</wsdl:definitions>

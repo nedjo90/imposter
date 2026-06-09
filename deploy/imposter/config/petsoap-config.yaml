@@ -1,0 +1,16 @@
+# SOAP mock (data-plane). Imposter derives the served path (/m/petsoap) from the
+# <soap:address location> in the WSDL. Matching is by operation; the response is
+# the canned SOAP envelope in getPetResponse.xml.
+#
+# No security block here: Imposter permits only ONE root security block and it
+# only covers the config file it lives in (the REST mock). The SOAP endpoint is
+# protected by privatising the data-plane (control-plane sidecar / localhost),
+# not by a key — see deploy/README.md.
+---
+plugin: soap
+wsdlFile: petservice.wsdl
+
+resources:
+  - operation: getPet
+    response:
+      file: getPetResponse.xml

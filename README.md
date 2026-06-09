@@ -25,6 +25,20 @@ Key capabilities (all tested):
 > Design rationale lives in the repo root: `../SAAS-CAP-DESIGN.md` (§3.5 front
 > doctrine) and `../INVENTAIRE-IMPOSTER.md`.
 
+### Mock proxy (`/m/**`)
+
+The control-plane fronts the **Imposter data-plane**: `srv/server.ts` adds a
+`/m/**` reverse-proxy to `IMPOSTER_URL` (streaming method + headers + body, so
+REST and SOAP POST work) and a `/healthz` probe. Core logic is the unit-tested
+`srv/lib/imposter-proxy.ts`. Imposter runs as its **own process/app** (JVM) — one
+language per runtime.
+
+### Deploy to SAP BTP Cloud Foundry
+
+Build-free deployment (stock buildpacks, no `docker build`) lives in
+[`deploy/`](./deploy/README.md): `bash deploy/deploy.sh` pushes the Imposter
+data-plane + this CAP control-plane and smoke-tests them.
+
 ## Stack
 
 | Layer | Tech |

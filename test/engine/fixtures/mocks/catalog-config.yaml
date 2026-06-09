@@ -1,0 +1,5 @@
+# OpenAPI plugin: Imposter generates example responses from the spec schema,
+# with no response files needed.
+---
+plugin: openapi
+specFile: catalog.yaml

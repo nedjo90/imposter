@@ -60,7 +60,7 @@ export function buildConfigFromModel(
       file: fileName,
     };
     // Chaos: per-response delay / failure simulation.
-    if (resp?.delayMs && resp.delayMs > 0) response.delay = { exactDelayMs: resp.delayMs };
+    if (resp?.delayMs && resp.delayMs > 0) response.delay = { exact: resp.delayMs };
     if (resp?.fail) response.fail = resp.fail;
 
     resources.push({ method, path: endpoint.path, response });
@@ -72,7 +72,7 @@ export function buildConfigFromModel(
     const header = opts.apiKeyHeader ?? 'X-Api-Key';
     config.security = {
       default: 'Deny',
-      conditions: [{ effect: 'Permit', requestHeaders: { [header]: { value: opts.apiKey } } }],
+      conditions: [{ effect: 'Permit', requestHeaders: { [header]: opts.apiKey } }],
     };
   }
   return { config, files };
