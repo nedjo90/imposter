@@ -211,3 +211,19 @@ test('model-to-imposter omits chaos when not configured', () => {
   assert.equal(config.resources[0].response.delay, undefined);
   assert.equal(config.resources[0].response.fail, undefined);
 });
+
+test('model-to-imposter gates the mock behind an API key when configured', () => {
+  const { config } = buildConfigFromModel(
+    '/m/s',
+    [{ method: 'GET', path: '/x', operationId: 'x' }],
+    { apiKey: 'secret-123' },
+  );
+  assert.equal(config.security?.default, 'Deny');
+  assert.equal(config.security?.conditions[0].effect, 'Permit');
+  assert.equal(config.security?.conditions[0].requestHeaders['X-Api-Key'].value, 'secret-123');
+});
+
+test('model-to-imposter has no security block without an API key', () => {
+  const { config } = buildConfigFromModel('/m/s', [{ method: 'GET', path: '/x', operationId: 'x' }]);
+  assert.equal(config.security, undefined);
+});

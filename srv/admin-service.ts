@@ -32,6 +32,7 @@ interface ServiceRow {
   ID: string;
   name: string;
   basePath?: string | null;
+  apiKey?: string | null;
 }
 
 interface ResponseData {
@@ -40,6 +41,7 @@ interface ResponseData {
   body?: string | null;
   isTemplate?: boolean | null;
   delayMs?: number | null;
+  fail?: string | null;
   matchRule?: string | null;
 }
 
@@ -84,7 +86,7 @@ export default class AdminService extends cds.ApplicationService {
     for (const ep of eps) {
       const responses = (await SELECT.from(Responses)
         .where({ endpoint_ID: ep.ID })
-        .columns('statusCode', 'contentType', 'body')) as ResponseData[];
+        .columns('statusCode', 'contentType', 'body', 'delayMs', 'fail')) as ResponseData[];
       result.push({ operationId: ep.operationId, method: ep.method, path: ep.path, responses });
     }
     return result;
@@ -99,7 +101,7 @@ export default class AdminService extends cds.ApplicationService {
 
     const endpoints = await this.readEndpoints(ID);
     const slug = serviceSlug(service.name);
-    const { config } = buildConfigFromModel(`/m/${slug}`, endpoints);
+    const { config } = buildConfigFromModel(`/m/${slug}`, endpoints, { apiKey: service.apiKey });
     const yaml = toImposterYaml(config);
 
     const last = (await SELECT.one
@@ -128,7 +130,7 @@ export default class AdminService extends cds.ApplicationService {
 
     const endpoints = await this.readEndpoints(ID);
     const slug = serviceSlug(service.name);
-    const { config, files } = buildConfigFromModel(`/m/${slug}`, endpoints);
+    const { config, files } = buildConfigFromModel(`/m/${slug}`, endpoints, { apiKey: service.apiKey });
 
     await writeServiceConfig(CONFIG_ROOT, { slug, config, files });
     await UPDATE.entity(Services, ID).with({ status: 'live' });

@@ -31,10 +31,17 @@ function fileSlug(value: string): string {
   return value.replace(/[{}]/g, '').replace(/[^a-zA-Z0-9-]/g, '-').replace(/-+/g, '-');
 }
 
+export interface BuildOptions {
+  /** When set, gate the mock behind an API key (default-Deny + Permit header). */
+  apiKey?: string | null;
+  apiKeyHeader?: string;
+}
+
 /** Build an Imposter config + response files from persisted endpoints. */
 export function buildConfigFromModel(
   basePath: string,
   endpoints: EndpointRow[],
+  opts: BuildOptions = {},
 ): { config: ImposterConfig; files: ResponseFile[] } {
   const resources: ImposterResource[] = [];
   const files: ResponseFile[] = [];
@@ -60,5 +67,13 @@ export function buildConfigFromModel(
     files.push({ path: fileName, content: resp?.body ?? '' });
   }
 
-  return { config: { plugin: 'rest', basePath, resources }, files };
+  const config: ImposterConfig = { plugin: 'rest', basePath, resources };
+  if (opts.apiKey) {
+    const header = opts.apiKeyHeader ?? 'X-Api-Key';
+    config.security = {
+      default: 'Deny',
+      conditions: [{ effect: 'Permit', requestHeaders: { [header]: { value: opts.apiKey } } }],
+    };
+  }
+  return { config, files };
 }

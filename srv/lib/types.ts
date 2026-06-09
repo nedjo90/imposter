@@ -53,10 +53,20 @@ export interface SchemaObject {
 
 // ─── Imposter canonical config (the subset we generate) ───────────────────────
 
+export interface ImposterSecurity {
+  default: 'Deny' | 'Permit';
+  conditions: {
+    effect: 'Permit' | 'Deny';
+    requestHeaders: Record<string, { value: string; operator?: string }>;
+  }[];
+}
+
 export interface ImposterConfig {
   plugin: 'rest';
   basePath: string;
   resources: ImposterResource[];
+  /** Optional API-key gate (design §5 pt6). */
+  security?: ImposterSecurity;
 }
 
 export interface ImposterResource {
