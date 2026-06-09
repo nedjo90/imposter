@@ -45,4 +45,11 @@ service AdminService @(path: '/admin', requires: 'authenticated-user') {
    * get a mock" entry point.
    */
   action importOpenApi(name : String, spec : LargeString) returns ImportResult;
+
+  /**
+   * Import an OData EDMX document: create a project + OData service, convert the
+   * EDMX → CSN at ingestion and persist the CSN (source for the generic
+   * provider). `imported` carries the number of entities found.
+   */
+  action importEdmx(name : String, edmx : LargeString) returns ImportResult;
 }

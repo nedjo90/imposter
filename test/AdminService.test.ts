@@ -146,4 +146,36 @@ describe('AdminService', () => {
     }
     expect(rejected).to.equal(true);
   });
+
+  it('imports an EDMX document into an OData service with a persisted CSN', async () => {
+    const edmx = `<?xml version="1.0" encoding="utf-8"?>
+<edmx:Edmx Version="4.0" xmlns:edmx="http://docs.oasis-open.org/odata/ns/edmx">
+  <edmx:DataServices>
+    <Schema Namespace="nw" xmlns="http://docs.oasis-open.org/odata/ns/edm">
+      <EntityType Name="Customer">
+        <Key><PropertyRef Name="ID"/></Key>
+        <Property Name="ID" Type="Edm.Int32" Nullable="false"/>
+        <Property Name="name" Type="Edm.String"/>
+      </EntityType>
+      <EntityContainer Name="Container">
+        <EntitySet Name="Customers" EntityType="nw.Customer"/>
+      </EntityContainer>
+    </Schema>
+  </edmx:DataServices>
+</edmx:Edmx>`;
+
+    const result = (await POST('/admin/importEdmx', { name: 'Northwind', edmx })).data as {
+      serviceId: string;
+      imported: number;
+    };
+    expect(result.imported).to.equal(1);
+
+    const service = (
+      await GET(`/admin/Services(${result.serviceId})?$select=protocol,source,csn`)
+    ).data;
+    expect(service.protocol).to.equal('odata');
+    expect(service.source).to.equal('edmx');
+    expect(service.csn).to.be.a('string');
+    expect(JSON.parse(service.csn).definitions).to.be.an('object');
+  });
 });

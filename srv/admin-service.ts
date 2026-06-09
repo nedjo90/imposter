@@ -6,6 +6,8 @@ import type { EndpointRow } from './lib/model-to-imposter.js';
 import { toImposterYaml, loadSpec } from './lib/imposter-yaml.js';
 import { openapiToImposter } from './lib/openapi-to-imposter.js';
 import { writeServiceConfig } from './lib/config-writer.js';
+import { importEdmx as edmxToCsn, entitiesOf } from './lib/edmx.js';
+import type { CsnLike } from './lib/edmx.js';
 
 const { SELECT, INSERT, UPDATE } = cds.ql;
 
@@ -64,6 +66,7 @@ export default class AdminService extends cds.ApplicationService {
     this.on('deploy', Services, (req) => this.onDeploy(req));
     this.on('fork', Projects, (req) => this.onFork(req));
     this.on('importOpenApi', (req) => this.onImportOpenApi(req));
+    this.on('importEdmx', (req) => this.onImportEdmx(req));
 
     return super.init();
   }
@@ -263,6 +266,54 @@ export default class AdminService extends cds.ApplicationService {
       serviceId: service?.ID ?? '',
       imported: result.report.imported,
       skipped: result.report.skipped.length,
+    };
+  }
+
+  /**
+   * Import an OData EDMX: create a project + OData service, convert EDMX → CSN
+   * at ingestion and persist it (the generic provider reads it at serve time).
+   */
+  private async onImportEdmx(req: cds.Request): Promise<ImportResult | undefined> {
+    const { Projects, Services } = this.entities;
+    const { name, edmx } = req.data as { name?: string; edmx?: string };
+    if (!name || !edmx) return req.reject(400, 'Both "name" and "edmx" are required');
+
+    const slug = await this.uniqueSlug(slugify(name, { lower: true, strict: true }));
+    const csn: CsnLike | null = await edmxToCsn(edmx, slug.replace(/-/g, '_')).catch(() => null);
+    if (!csn) return req.reject(400, 'EDMX conversion failed');
+
+    const entities = entitiesOf(csn);
+    if (entities.length === 0) return req.reject(400, 'The EDMX document has no entities');
+
+    await INSERT.into(Projects).entries({
+      slug,
+      name,
+      description: `Imported from EDMX — ${entities.length} entit${entities.length === 1 ? 'y' : 'ies'}`,
+      services: [
+        {
+          name,
+          protocol: 'odata',
+          source: 'edmx',
+          basePath: `/${slug}`,
+          status: 'draft',
+          edmx,
+          csn: JSON.stringify(csn),
+        },
+      ],
+    });
+
+    const project = (await SELECT.one.from(Projects).where({ slug }).columns('ID')) as
+      | { ID: string }
+      | null;
+    const service = (await SELECT.one
+      .from(Services)
+      .where({ project_ID: project?.ID })
+      .columns('ID')) as { ID: string } | null;
+    return {
+      projectId: project?.ID ?? '',
+      serviceId: service?.ID ?? '',
+      imported: entities.length,
+      skipped: 0,
     };
   }
 
