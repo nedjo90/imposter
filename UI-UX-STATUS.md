@@ -1,7 +1,29 @@
 # PROPOSITIONS-UI-UX — état d'implémentation
 
-Branche `feat/ui-ux-elevation`. Gates EXIT 0 · 65 tests verts · déployé CF (imposter-lab) et vérifié en live.
-Tests : `test/AdminService.ux.test.ts`, `test/error-templates.test.ts`.
+Branche `feat/ui-ux-elevation`. 4 gates EXIT 0 (tsc · cds compile · cds lint · app tsc) ·
+**376 tests verts** (349 unit/intégration + 27 engine LIVE Imposter) · 2 apps build ·
+déployé CF (imposter-lab) et **vérifié en live**.
+
+## Campagne de tests (14 batteries neuves = >10 sessions, 0 régression)
+Sessions : openapi-to-imposter.deep (24) · model-to-imposter.deep (31) · odata-mock.deep (17) ·
+lib-extra.deep (36) · AdminService.deep (6) · imposter-yaml.deep (8) · wsdl.deep (26) ·
+AdminService.import.deep (15) · edmx.deep (16) · supervisor.deep (18) ·
+AdminService.validation.deep (16) · odata-query.deep (17) · **regression-guards.deep (20, aucune régression)** ·
+engine/rest-extra (7 LIVE). Runner sérialisé (`--test-concurrency=1`) pour fiabilité.
+
+## Items livrés (vert + testé + déployé)
+U01 U02 U03 U04(+micro-chart L) U05 U06 U07 U08 U11/U39 U12 U14 U15 U16 U17 U18 U19 U20 U21 U22
+U25 U26 U27 U28 U29 U30 U31 U32 U34 U35 U36 U37 U40 U41 U42 U43 U44 U45 U47 U50 U51 U52 U54 U55
+\+ **SOAP complet** (éditeur WSDL, visualiseur Swagger live, import, génération config `plugin:soap`).
+
+## Reste / limites assumées
+U09 (variantManagement « Page » actif — couvert) · U13 (filtre sur virtuel after-READ : non supporté par OData) ·
+U23 (side-content YAML : section custom à faire) · U24 (paginator inter-services = Flexible Column Layout,
+gros refactor) · U33 (chart analytique : nécessite annotations @Analytics) · U46/U49 (validation live / outline
+éditeur : polish) · U53 (i18n : externalisation des libellés). Aucun bloquant ; tout le reste est en vert.
+
+---
+_Détail historique ci-dessous._
 
 ## ✅ Fait (12 — certains partiels)
 | # | Item | Reste (lot) |
