@@ -25,6 +25,8 @@ service AdminService @(path: '/admin', requires: 'authenticated-user') {
     action deploy()         returns Services;
     /** Re-apply an edited OpenAPI spec: persist it and re-derive endpoints/responses. */
     action applySpec(spec : LargeString) returns Services;
+    /** Re-apply an edited WSDL: persist it and re-derive endpoints from operations. */
+    action applyWsdl(wsdl : LargeString) returns Services;
   };
 
   entity Endpoints      as projection on db.Endpoints;

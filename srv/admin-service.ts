@@ -84,6 +84,7 @@ export default class AdminService extends cds.ApplicationService {
     this.on('generateConfig', Services, (req) => this.onGenerateConfig(req));
     this.on('deploy', Services, (req) => this.onDeploy(req));
     this.on('applySpec', Services, (req) => this.onApplySpec(req));
+    this.on('applyWsdl', Services, (req) => this.onApplyWsdl(req));
     this.on('fork', Projects, (req) => this.onFork(req));
     this.on('importOpenApi', (req) => this.onImportOpenApi(req));
     this.on('importEdmx', (req) => this.onImportEdmx(req));
@@ -306,6 +307,34 @@ export default class AdminService extends cds.ApplicationService {
 
     // Deep update replaces the composition: deletes old endpoints/responses, inserts new.
     await UPDATE.entity(Services, ID).with({ spec, source: 'openapi', endpoints });
+    const out = (await SELECT.one.from(Services, ID)) as ServiceRow;
+    if (out) out.statusCriticality = statusCriticalityOf(out.status);
+    return out;
+  }
+
+  /** Re-apply an edited WSDL: persist it and re-derive endpoints from operations. */
+  private async onApplyWsdl(req: cds.Request): Promise<ServiceRow | undefined> {
+    const { Services } = this.entities;
+    const ID = keyOf(req);
+    const { wsdl } = req.data as { wsdl?: string };
+    if (!wsdl) return req.reject(400, '"wsdl" is required');
+    const service = (await SELECT.one.from(Services, ID)) as ServiceRow | null;
+    if (!service) return req.reject(404, `Service ${ID} not found`);
+
+    const info = parseWsdl(wsdl);
+    if (info.operations.length === 0) return req.reject(400, 'The WSDL has no SOAP operations');
+    const ct = info.soapVersion === '1.2' ? 'application/soap+xml' : 'text/xml';
+    const endpoints = info.operations.map((op) => ({
+      operationId: op.name,
+      method: 'POST',
+      path: info.path,
+      summary: `SOAP operation ${op.name}`,
+      responses: [
+        { statusCode: 200, contentType: ct, body: '', matchRule: JSON.stringify({ operation: op.name, soapAction: op.soapAction ?? null }) },
+      ],
+    }));
+
+    await UPDATE.entity(Services, ID).with({ wsdl, source: 'wsdl', basePath: info.path, endpoints });
     const out = (await SELECT.one.from(Services, ID)) as ServiceRow;
     if (out) out.statusCriticality = statusCriticalityOf(out.status);
     return out;

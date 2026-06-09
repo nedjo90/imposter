@@ -58,25 +58,103 @@ export function onModeChange(event: UI5Event): void {
   splitter.triggerResize?.(true);
 }
 
-// U40 — applySpec is destructive (it replaces the endpoints composition), so we
-// confirm with the endpoint count before executing. Module-level state because
-// the section handlers are plain module functions (like the rest of this file).
+// U40 — applySpec/applyWsdl is destructive (it replaces the endpoints
+// composition), so we confirm with the endpoint count before executing.
 let confirmDialog: Dialog | undefined;
-let pending: { context: Context; spec: string } | undefined;
+let pending: { context: Context; value: string; protocol: string } | undefined;
+
+interface WithSetSpec {
+  setSpec(spec: string): void;
+}
+interface WithSetLanguage {
+  setLanguage(language: string): unknown;
+}
+
+function panes(anyControl: Control): { editor?: Control & WithValue & WithSetLanguage; explorer?: Control & WithSetSpec } {
+  // Walk up to the VBox that hosts the Splitter, then read its content areas.
+  let node: Control | undefined = anyControl;
+  for (let i = 0; i < 6 && node; i += 1) {
+    const items = (node as unknown as WithItems).getItems?.() ?? [];
+    const splitter = items.find((c) => c.isA("sap.ui.layout.Splitter")) as unknown as WithContentAreas | undefined;
+    if (splitter) {
+      const areas = splitter.getContentAreas();
+      return {
+        editor: areas.find((c) => c.isA("imposter.lab.admin.ext.control.CodeEditor")) as unknown as
+          | (Control & WithValue & WithSetLanguage)
+          | undefined,
+        explorer: areas.find((c) => c.isA("imposter.lab.admin.ext.control.ApiExplorer")) as unknown as
+          | (Control & WithSetSpec)
+          | undefined,
+      };
+    }
+    node = node.getParent() as Control | undefined;
+  }
+  return {};
+}
+
+const wired = new WeakSet<object>();
+let convertTimer: ReturnType<typeof setTimeout> | undefined;
+
+/** Convert the current WSDL → OpenAPI (debounced) and feed the Swagger viewer. */
+function refreshSoapPreview(context: Context, wsdl: string, explorer: Control & WithSetSpec): void {
+  if (convertTimer) clearTimeout(convertTimer);
+  convertTimer = setTimeout(() => {
+    const action = (context.getModel() as ODataModel).bindContext("/AdminService.convertWsdlToOpenApi(...)");
+    action.setParameter("wsdl", wsdl);
+    void action
+      .execute()
+      .then(() => {
+        const openapi = (action.getBoundContext().getObject() as { value?: string })?.value ?? "{}";
+        explorer.setSpec(openapi);
+      })
+      .catch(() => explorer.setSpec(JSON.stringify({ openapi: "3.0.0", info: { title: "Invalid WSDL", version: "1.0.0" }, paths: {} })));
+  }, 400);
+}
+
+/**
+ * Protocol-aware wiring (invoked as a formatter on a hidden Text, so it runs
+ * once the binding context is available). REST keeps its static {spec}/{spec}
+ * bindings; SOAP rebinds the editor to {wsdl} (XML) and feeds the Swagger
+ * viewer from the live WSDL→OpenAPI conversion; OData edits {edmx} (XML).
+ */
+export function wireProtocol(this: Control, protocol: string): string {
+  if (!protocol || wired.has(this)) return "";
+  const { editor, explorer } = panes(this);
+  const context = this.getBindingContext() as Context | undefined;
+  if (!editor || !context) return "";
+  wired.add(this);
+
+  const bind = (name: string, info: object): void =>
+    (editor as unknown as { bindProperty(n: string, i: object): void }).bindProperty(name, info);
+
+  if (protocol === "soap") {
+    editor.setLanguage("xml");
+    bind("value", { path: "wsdl", mode: "TwoWay" });
+    if (explorer) {
+      const initial = (context.getObject() as { wsdl?: string })?.wsdl ?? "";
+      if (initial) refreshSoapPreview(context, initial, explorer);
+      editor.attachEvent("change", (e: UI5Event) => {
+        const p = e as unknown as { getParameter(n: string): unknown };
+        const val = (p.getParameter("value") as string) ?? (editor as WithValue).getValue();
+        refreshSoapPreview(context, val, explorer);
+      });
+    }
+  } else if (protocol === "odata") {
+    editor.setLanguage("xml");
+    bind("value", { path: "edmx", mode: "TwoWay" });
+    explorer?.setSpec(""); // no Swagger for EDMX
+  }
+  return "";
+}
 
 export function onApplySpec(event: UI5Event): void {
   const button = event.getSource() as Control;
-  const splitter = findSplitter(button);
-  const editor = splitter
-    ?.getContentAreas()
-    .find((c) => c.isA("imposter.lab.admin.ext.control.CodeEditor")) as unknown as
-    | WithValue
-    | undefined;
+  const { editor } = panes(button);
   const context = button.getBindingContext() as Context | undefined;
   if (!editor || !context) return;
 
-  pending = { context, spec: editor.getValue() };
-  const obj = context.getObject() as { endpointCount?: number } | undefined;
+  const obj = context.getObject() as { endpointCount?: number; protocol?: string } | undefined;
+  pending = { context, value: editor.getValue(), protocol: obj?.protocol ?? "rest" };
   const count = obj?.endpointCount ?? 0;
 
   void Fragment.load({
@@ -104,14 +182,15 @@ export function onConfirmApplyOk(): void {
   pending = undefined;
   if (!job) return;
 
+  const isSoap = job.protocol === "soap";
   const action = (job.context.getModel() as ODataModel).bindContext(
-    "AdminService.applySpec(...)",
+    isSoap ? "AdminService.applyWsdl(...)" : "AdminService.applySpec(...)",
     job.context,
   );
-  action.setParameter("spec", job.spec);
+  action.setParameter(isSoap ? "wsdl" : "spec", job.value);
   void action
     .execute()
     .then(() => job.context.refresh())
-    .then(() => MessageToast.show("OpenAPI applied — endpoints re-derived"))
+    .then(() => MessageToast.show(isSoap ? "WSDL applied — endpoints re-derived" : "OpenAPI applied — endpoints re-derived"))
     .catch((err: unknown) => MessageToast.show(`Apply failed: ${(err as Error).message}`));
 }

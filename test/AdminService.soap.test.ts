@@ -53,6 +53,17 @@ describe('AdminService — SOAP/WSDL support', () => {
     expect(Object.keys(doc.paths).sort()).to.deep.equal(['/getBalance', '/transfer']);
   });
 
+  it('applyWsdl re-derives the endpoints from an edited WSDL', async () => {
+    const created = (await POST('/admin/importWsdl', { name: 'Editable SOAP', wsdl: bankWsdl })).data as ImportRes;
+    const petWsdl = readFileSync(path.join(process.cwd(), 'test/engine/fixtures/mocks/pet.wsdl'), 'utf8');
+    await POST(`/admin/Services(${created.serviceId})/AdminService.applyWsdl`, { wsdl: petWsdl });
+    const endpoints = (await GET(`/admin/Endpoints?$filter=service_ID eq ${created.serviceId}&$select=operationId`)).data;
+    expect(endpoints.value.map((e: { operationId: string }) => e.operationId).sort()).to.deep.equal(['getPet']);
+    const svc = (await GET(`/admin/Services(${created.serviceId})?$select=wsdl,basePath`)).data;
+    expect(svc.basePath).to.equal('/soap/pet');
+    expect(svc.wsdl).to.include('PetSvc');
+  });
+
   it('rejects a WSDL with no operations', async () => {
     let rejected = false;
     try {

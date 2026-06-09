@@ -4,6 +4,12 @@
     xmlns:l="sap.ui.layout"
     xmlns:editor="imposter.lab.admin.ext.control">
     <VBox width="100%">
+        <!-- Invisible trigger: the formatter runs once the protocol is known and
+             rewires the editor/viewer for SOAP (WSDL→XML + live Swagger) / OData. -->
+        <Text
+            visible="false"
+            core:require="{ ApiSection: 'imposter/lab/admin/ext/fragment/ApiSection' }"
+            text="{ path: 'protocol', formatter: 'ApiSection.wireProtocol' }"/>
         <OverflowToolbar>
             <SegmentedButton
                 core:require="{ ApiSection: 'imposter/lab/admin/ext/fragment/ApiSection' }"
