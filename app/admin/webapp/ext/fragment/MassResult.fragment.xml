@@ -1,0 +1,25 @@
+<core:FragmentDefinition xmlns:core="sap.ui.core" xmlns="sap.m">
+  <Dialog
+    id="massResultDialog"
+    title="{massResult>/okCount} ok, {massResult>/failCount} failed"
+    contentWidth="32rem"
+    resizable="true"
+    draggable="true">
+    <content>
+      <List
+        items="{massResult>/items}"
+        noDataText="No results">
+        <StandardListItem
+          title="{massResult>service}"
+          info="{= ${massResult>ok} ? 'Success' : 'Error'}"
+          infoState="{= ${massResult>ok} ? 'Success' : 'Error'}"
+          description="{massResult>error}"
+          icon="{= ${massResult>ok} ? 'sap-icon://accept' : 'sap-icon://error'}"
+          iconInset="false"/>
+      </List>
+    </content>
+    <endButton>
+      <Button text="Close" press="imposter.lab.admin.ext.MassLifecycleHandler.onCloseMassResult" type="Emphasized"/>
+    </endButton>
+  </Dialog>
+</core:FragmentDefinition>

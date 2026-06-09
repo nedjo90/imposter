@@ -178,6 +178,34 @@
                     "route": "ServicesObjectPage"
                   }
                 }
+              },
+              "controlConfiguration": {
+                "services/@com.sap.vocabularies.UI.v1.LineItem": {
+                  "tableSettings": {
+                    "type": "ResponsiveTable",
+                    "selectionMode": "Multi"
+                  },
+                  "actions": {
+                    "MassPromote": {
+                      "press": "imposter.lab.admin.ext.MassLifecycleHandler.onMassPromote",
+                      "text": "Promote",
+                      "requiresSelection": true,
+                      "enabled": true
+                    },
+                    "MassDeploy": {
+                      "press": "imposter.lab.admin.ext.MassLifecycleHandler.onMassDeploy",
+                      "text": "Deploy",
+                      "requiresSelection": true,
+                      "enabled": true
+                    },
+                    "MassGenerate": {
+                      "press": "imposter.lab.admin.ext.MassLifecycleHandler.onMassGenerate",
+                      "text": "Generate config",
+                      "requiresSelection": true,
+                      "enabled": true
+                    }
+                  }
+                }
               }
             }
           }
