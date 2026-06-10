@@ -1,36 +1,37 @@
-# Dependencies
+## Dependencies
 node_modules/
-
-# CDS generated artifacts
-@cds-models/
-gen/
-*.db
-*.sqlite*
-
-# Build output
-dist/
-app/admin/dist/
-
-# karma pretest:opa transpiles webapp TS -> sibling .js (see app/admin/karma/transpile-ts.cjs).
-# These are build artifacts; the .ts are the source. (ext/vendor + test/ .js stay tracked.)
-app/admin/webapp/Component.js
-app/admin/webapp/ext/*.js
-app/admin/webapp/ext/control/*.js
-app/admin/webapp/ext/fragment/*.js
-
-# Generated Imposter config-dir (DB is the source of truth)
-.imposter-config/
-
-# Staged embedded engine runtime (JRE + jar; downloaded by deploy.sh)
-.imposter-runtime/
-
-# Logs & misc
-*.log
-.DS_Store
-.env
-
-# Local agent/editor tooling
-.claude/
-
-# Large local spec corpus — referenced by no code; lives outside the repo (see doc/state.md)
-test/sample/
+#
+## CDS generated artifacts
+#@cds-models/
+#gen/
+#*.db
+#*.sqlite*
+#
+## Build output
+#dist/
+#app/admin/dist/
+#
+## karma pretest:opa transpiles webapp TS -> sibling .js (see app/admin/karma/transpile-ts.cjs).
+## These are build artifacts; the .ts are the source. (ext/vendor + test/ .js stay tracked.)
+#app/admin/webapp/Component.js
+#app/admin/webapp/ext/*.js
+#app/admin/webapp/ext/control/*.js
+#app/admin/webapp/ext/fragment/*.js
+#
+## Generated Imposter config-dir (DB is the source of truth)
+##.imposter-config/
+#
+## Staged embedded engine runtime (JRE + jar; downloaded by deploy.sh)
+#.imposter-runtime/
+#
+## Logs & misc
+#*.log
+#.DS_Store
+#.env
+#
+## Local agent/editor tooling
+## .claude/
+#
+## Large local spec corpus — referenced by no code; lives outside the repo (see doc/state.md)
+## test/sample/
+#

@@ -1,0 +1,16 @@
+<core:FragmentDefinition
+    xmlns:core="sap.ui.core"
+    xmlns="sap.m"
+    xmlns:es="imposter.lab.admin.ext.control">
+    <!--
+        Reusable empty-state fragment (proposals U11/U39).
+        Drop this into a custom section's content or as a table's noData aggregation.
+        Override the static texts or bind them to an i18n model as needed.
+    -->
+    <es:EmptyState
+        title="No entries found"
+        description="There are no items matching your current filters. Try adjusting your search or create a new entry."
+        illustrationType="sapIllus-NoEntries"
+        actionText="Create Entry"
+        action=".onEmptyStateAction"/>
+</core:FragmentDefinition>

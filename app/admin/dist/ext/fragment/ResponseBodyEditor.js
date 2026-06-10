@@ -1,0 +1,2 @@
+sap.ui.define([],function(){"use strict";function t(t){const e=t.getParent();const n=e?.getParent();const o=n?.getItems()??[];return o.find(t=>t.isA("imposter.lab.admin.ext.control.CodeEditor"))}function e(e){const n=e.getSource();t(n)?.format()}var n={__esModule:true};n.onFormat=e;return n});
+//# sourceMappingURL=ResponseBodyEditor.js.map

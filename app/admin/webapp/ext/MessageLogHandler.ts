@@ -6,6 +6,15 @@ import Messaging from "sap/ui/core/Messaging";
 import Message from "sap/ui/core/message/Message";
 import MessageType from "sap/ui/core/message/MessageType";
 import type Control from "sap/ui/core/Control";
+import type ResourceModel from "sap/ui/model/resource/ResourceModel";
+import type ResourceBundle from "sap/base/i18n/ResourceBundle";
+
+/** Read a translated text from the app's "i18n" ResourceModel. */
+function t(api: ExtensionAPI, key: string, args?: (string | number)[]): string {
+  const model = api.getModel("i18n") as ResourceModel | undefined;
+  const bundle = model?.getResourceBundle() as ResourceBundle | undefined;
+  return bundle?.getText(key, args) ?? key;
+}
 
 /**
  * Standalone module for message log / import-report feedback.
@@ -60,7 +69,7 @@ export function onShowMessages(this: ExtensionAPI): void {
   const view = (this as unknown as { getView(): { getDomRef(): Element | null } }).getView();
   const domRef = view?.getDomRef();
   if (!domRef) {
-    MessageToast.show("No messages");
+    MessageToast.show(t(this, "msgNoMessages"));
     return;
   }
   // Build a transient sap.m.Button-compatible anchor from the DOM element.
@@ -111,7 +120,7 @@ export function reportImportResult(
 
   messages.push(
     new Message({
-      message: `Import complete — ${result.imported} record(s) imported`,
+      message: t(api, "msgImportComplete", [result.imported]),
       type: MessageType.Success,
       persistent: true,
     }),
@@ -123,7 +132,7 @@ export function reportImportResult(
       reasons.forEach((reason) => {
         messages.push(
           new Message({
-            message: `Skipped: ${reason}`,
+            message: t(api, "msgSkippedReason", [reason]),
             type: MessageType.Warning,
             persistent: true,
           }),
@@ -132,7 +141,7 @@ export function reportImportResult(
     } else {
       messages.push(
         new Message({
-          message: `${result.skipped} record(s) skipped`,
+          message: t(api, "msgSkippedCount", [result.skipped]),
           type: MessageType.Warning,
           persistent: true,
         }),

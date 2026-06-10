@@ -1,0 +1,20 @@
+<core:FragmentDefinition xmlns:core="sap.ui.core" xmlns="sap.m">
+  <Dialog title="Appliquer la spec ?" type="Message" state="Warning">
+    <VBox class="sapUiContentPadding">
+      <MessageStrip
+        text="Cette opération remplacera {impact>/count} endpoint(s) et toutes leurs réponses éditées."
+        type="Warning"
+        showIcon="true"
+        class="sapUiSmallMarginBottom"/>
+      <Text text="Les réponses personnalisées seront définitivement perdues."/>
+    </VBox>
+    <beginButton>
+      <Button text="Remplacer" type="Reject"
+        press="imposter.lab.admin.ext.fragment.ApiSection.onConfirmApplyOk"/>
+    </beginButton>
+    <endButton>
+      <Button text="Annuler"
+        press="imposter.lab.admin.ext.fragment.ApiSection.onConfirmApplyCancel"/>
+    </endButton>
+  </Dialog>
+</core:FragmentDefinition>

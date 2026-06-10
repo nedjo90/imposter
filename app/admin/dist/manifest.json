@@ -1,0 +1,368 @@
+{
+	"_version": "1.85.0",
+	"sap.app": {
+		"id": "imposter.lab.admin",
+		"type": "application",
+		"i18n": {
+			"bundleUrl": "i18n/i18n.properties",
+			"supportedLocales": [
+				""
+			]
+		},
+		"applicationVersion": {
+			"version": "0.0.1"
+		},
+		"title": "{{appTitle}}",
+		"description": "{{appDescription}}",
+		"resources": "resources.json",
+		"sourceTemplate": {
+			"id": "@sap/generator-fiori:lrop",
+			"version": "1.25.0",
+			"toolsId": "0eddafc8-f42d-4684-b7ac-4540e2c6dff0"
+		},
+		"dataSources": {
+			"mainService": {
+				"uri": "/admin/",
+				"type": "OData",
+				"settings": {
+					"annotations": [],
+					"odataVersion": "4.0"
+				}
+			}
+		}
+	},
+	"sap.ui": {
+		"technology": "UI5",
+		"icons": {
+			"icon": "",
+			"favIcon": "",
+			"phone": "",
+			"phone@2": "",
+			"tablet": "",
+			"tablet@2": ""
+		},
+		"deviceTypes": {
+			"desktop": true,
+			"tablet": true,
+			"phone": true
+		}
+	},
+	"sap.ui5": {
+		"flexEnabled": true,
+		"dependencies": {
+			"minUI5Version": "1.147.0",
+			"libs": {
+				"sap.m": {},
+				"sap.ui.core": {},
+				"sap.fe.templates": {},
+				"sap.suite.ui.microchart": {}
+			}
+		},
+		"contentDensities": {
+			"compact": true,
+			"cozy": true
+		},
+		"models": {
+			"i18n": {
+				"type": "sap.ui.model.resource.ResourceModel",
+				"settings": {
+					"bundleName": "imposter.lab.admin.i18n.i18n",
+					"supportedLocales": [
+						""
+					]
+				}
+			},
+			"": {
+				"dataSource": "mainService",
+				"preload": true,
+				"settings": {
+					"operationMode": "Server",
+					"autoExpandSelect": true,
+					"earlyRequests": true
+				}
+			},
+			"@i18n": {
+				"type": "sap.ui.model.resource.ResourceModel",
+				"uri": "i18n/i18n.properties",
+				"settings": {
+					"supportedLocales": [
+						""
+					]
+				}
+			}
+		},
+		"resources": {
+			"css": []
+		},
+		"routing": {
+			"config": {},
+			"routes": [
+				{
+					"pattern": ":?query:",
+					"name": "List",
+					"target": "List"
+				},
+				{
+					"pattern": "Projects({key}):?query:",
+					"name": "ObjectPage",
+					"target": "ObjectPage"
+				},
+				{
+					"pattern": "Projects({key})/services({key2}):?query:",
+					"name": "ServicesObjectPage",
+					"target": "ServicesObjectPage"
+				},
+				{
+					"pattern": "Projects({key})/services({key2})/endpoints({key3}):?query:",
+					"name": "EndpointObjectPage",
+					"target": "EndpointObjectPage"
+				},
+				{
+					"pattern": "Projects({key})/services({key2})/endpoints({key3})/responses({key4}):?query:",
+					"name": "ResponseObjectPage",
+					"target": "ResponseObjectPage"
+				},
+				{
+					"pattern": "Services:?query:",
+					"name": "ServicesList",
+					"target": "ServicesList"
+				},
+				{
+					"pattern": "Services({key}):?query:",
+					"name": "ServicesListDetail",
+					"target": "ServicesObjectPage"
+				}
+			],
+			"targets": {
+				"List": {
+					"type": "Component",
+					"id": "List",
+					"name": "sap.fe.templates.ListReport",
+					"options": {
+						"settings": {
+							"entitySet": "Projects",
+							"variantManagement": "Page",
+							"initialLoad": "Enabled",
+							"navigation": {
+								"Projects": {
+									"detail": {
+										"route": "ObjectPage"
+									}
+								}
+							},
+							"controlConfiguration": {
+								"@com.sap.vocabularies.UI.v1.LineItem": {
+									"tableSettings": {
+										"type": "ResponsiveTable",
+										"enableExport": true,
+										"personalization": true
+									},
+									"actions": {
+										"ImportSpec": {
+											"press": "imposter.lab.admin.ext.ImportHandler.onImportSpec",
+											"visible": true,
+											"enabled": true,
+											"text": "Import spec"
+										},
+										"GuidedCreate": {
+											"press": "imposter.lab.admin.ext.GuidedCreateHandler.onGuidedCreateProject",
+											"enabled": true,
+											"text": "New project…"
+										},
+										"ShowMessages": {
+											"press": "imposter.lab.admin.ext.MessageLogHandler.onShowMessages",
+											"enabled": true,
+											"text": "Messages"
+										}
+									},
+									"columns": {
+										"StatusMixCol": {
+											"header": "Status mix",
+											"template": "imposter.lab.admin.ext.fragment.StatusMixColumn",
+											"availability": "Default",
+											"width": "7rem",
+											"horizontalAlign": "Center"
+										},
+										"ProtocolMixCol": {
+											"header": "Protocols",
+											"template": "imposter.lab.admin.ext.fragment.ProtocolMixColumn",
+											"availability": "Default",
+											"width": "7rem",
+											"horizontalAlign": "Center"
+										}
+									}
+								}
+							}
+						}
+					}
+				},
+				"ObjectPage": {
+					"type": "Component",
+					"id": "ObjectPage",
+					"name": "sap.fe.templates.ObjectPage",
+					"options": {
+						"settings": {
+							"editableHeaderContent": false,
+							"entitySet": "Projects",
+							"navigation": {
+								"services": {
+									"detail": {
+										"route": "ServicesObjectPage"
+									}
+								}
+							},
+							"controlConfiguration": {
+								"services/@com.sap.vocabularies.UI.v1.LineItem": {
+									"tableSettings": {
+										"type": "ResponsiveTable",
+										"selectionMode": "Multi"
+									}
+								}
+							}
+						}
+					}
+				},
+				"ServicesObjectPage": {
+					"type": "Component",
+					"id": "ServicesObjectPage",
+					"name": "sap.fe.templates.ObjectPage",
+					"options": {
+						"settings": {
+							"editableHeaderContent": false,
+							"entitySet": "Services",
+							"navigation": {
+								"endpoints": {
+									"detail": {
+										"route": "EndpointObjectPage"
+									}
+								}
+							},
+							"controlConfiguration": {
+								"endpoints/@com.sap.vocabularies.UI.v1.LineItem": {
+									"tableSettings": {
+										"type": "ResponsiveTable",
+										"creationMode": {
+											"name": "InlineCreationRows"
+										}
+									}
+								}
+							},
+							"content": {
+								"body": {
+									"sections": {
+										"ApiSection": {
+											"template": "imposter.lab.admin.ext.fragment.ApiSection",
+											"title": "API — source & Swagger",
+											"position": {
+												"placement": "After",
+												"anchor": "Endpoints"
+											}
+										}
+									}
+								}
+							}
+						}
+					}
+				},
+				"EndpointObjectPage": {
+					"type": "Component",
+					"id": "EndpointObjectPage",
+					"name": "sap.fe.templates.ObjectPage",
+					"options": {
+						"settings": {
+							"editableHeaderContent": false,
+							"entitySet": "Endpoints",
+							"navigation": {
+								"responses": {
+									"detail": {
+										"route": "ResponseObjectPage"
+									}
+								}
+							},
+							"controlConfiguration": {
+								"responses/@com.sap.vocabularies.UI.v1.LineItem": {
+									"tableSettings": {
+										"type": "ResponsiveTable",
+										"creationMode": {
+											"name": "InlineCreationRows"
+										}
+									}
+								}
+							}
+						}
+					}
+				},
+				"ResponseObjectPage": {
+					"type": "Component",
+					"id": "ResponseObjectPage",
+					"name": "sap.fe.templates.ObjectPage",
+					"options": {
+						"settings": {
+							"editableHeaderContent": false,
+							"entitySet": "Responses",
+							"controlConfiguration": {
+								"@com.sap.vocabularies.UI.v1.FieldGroup#Body": {
+									"fragmentName": "imposter.lab.admin.ext.fragment.ResponseBodyEditor"
+								},
+								"@com.sap.vocabularies.UI.v1.FieldGroup#Matching": {
+									"fragmentName": "imposter.lab.admin.ext.fragment.ResponseMatchEditor"
+								}
+							}
+						}
+					}
+				},
+				"ServicesList": {
+					"type": "Component",
+					"id": "ServicesList",
+					"name": "sap.fe.templates.ListReport",
+					"options": {
+						"settings": {
+							"entitySet": "Services",
+							"variantManagement": "Page",
+							"initialLoad": "Enabled",
+							"navigation": {
+								"Services": {
+									"detail": {
+										"route": "ServicesListDetail"
+									}
+								}
+							},
+							"controlConfiguration": {
+								"@com.sap.vocabularies.UI.v1.LineItem": {
+									"tableSettings": {
+										"type": "ResponsiveTable",
+										"selectionMode": "Multi",
+										"quickVariantSelection": {
+											"showCounts": true,
+											"paths": [
+												{
+													"annotationPath": "com.sap.vocabularies.UI.v1.SelectionVariant#Draft"
+												},
+												{
+													"annotationPath": "com.sap.vocabularies.UI.v1.SelectionVariant#Live"
+												},
+												{
+													"annotationPath": "com.sap.vocabularies.UI.v1.SelectionVariant#Error"
+												}
+											]
+										}
+									}
+								}
+							}
+						}
+					}
+				}
+			}
+		},
+		"flexBundle": false
+	},
+	"sap.fiori": {
+		"registrationIds": [],
+		"archeType": "transactional"
+	},
+	"sap.fe": {
+		"app": {
+			"enableLazyLoading": true
+		}
+	}
+}

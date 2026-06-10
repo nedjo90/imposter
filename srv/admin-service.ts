@@ -249,7 +249,7 @@ export default class AdminService extends cds.ApplicationService {
     const { Responses } = this.entities;
     const ID = keyOf(req);
     const src = (await SELECT.one.from(Responses, ID)) as (ResponseData & { endpoint_ID?: string }) | null;
-    if (!src) return req.reject(404, `Response ${ID} not found`);
+    if (!src) return req.reject(404, "responseNotFound", undefined, [ID]);
     const newID = cds.utils.uuid();
     await INSERT.into(Responses).entries({
       ID: newID,
@@ -271,7 +271,7 @@ export default class AdminService extends cds.ApplicationService {
     const { statusCode } = req.data as { statusCode?: number };
     const code = Number(statusCode) || 500;
     const src = (await SELECT.one.from(Responses, ID)) as (ResponseData & { endpoint_ID?: string }) | null;
-    if (!src) return req.reject(404, `Response ${ID} not found`);
+    if (!src) return req.reject(404, "responseNotFound", undefined, [ID]);
     const newID = cds.utils.uuid();
     await INSERT.into(Responses).entries({
       ID: newID,
@@ -292,7 +292,7 @@ export default class AdminService extends cds.ApplicationService {
     const { Responses } = this.entities;
     const ID = keyOf(req);
     const src = (await SELECT.one.from(Responses, ID).columns('priority')) as { priority?: number } | null;
-    if (!src) return req.reject(404, `Response ${ID} not found`);
+    if (!src) return req.reject(404, "responseNotFound", undefined, [ID]);
     await UPDATE.entity(Responses, ID).with({ priority: (src.priority ?? 0) + delta });
     return (await SELECT.one.from(Responses, ID)) as ResponseRow;
   }
@@ -301,7 +301,7 @@ export default class AdminService extends cds.ApplicationService {
     const { Responses } = this.entities;
     const ID = keyOf(req);
     const src = (await SELECT.one.from(Responses, ID).columns('isTemplate')) as { isTemplate?: boolean } | null;
-    if (!src) return req.reject(404, `Response ${ID} not found`);
+    if (!src) return req.reject(404, "responseNotFound", undefined, [ID]);
     await UPDATE.entity(Responses, ID).with({ isTemplate: !src.isTemplate });
     return (await SELECT.one.from(Responses, ID)) as ResponseRow;
   }
@@ -445,7 +445,7 @@ export default class AdminService extends cds.ApplicationService {
     const { Services, ConfigVersions } = this.entities;
     const ID = keyOf(req);
     const service = (await SELECT.one.from(Services, ID)) as ServiceRow | null;
-    if (!service) return req.reject(404, `Service ${ID} not found`);
+    if (!service) return req.reject(404, "serviceNotFound", undefined, [ID]);
 
     const endpoints = await this.readEndpoints(ID);
     const slug = serviceSlug(service.name);
@@ -503,9 +503,9 @@ export default class AdminService extends cds.ApplicationService {
   private async onDownloadConfig(req: cds.Request): Promise<string | undefined> {
     const ID = keyOf(req);
     const { revision } = req.data as { revision?: number };
-    if (revision == null) return req.reject(400, '"revision" is required');
+    if (revision == null) return req.reject(400, "revisionRequired");
     const version = await this.loadVersion(ID, Number(revision));
-    if (!version) return req.reject(404, `Service ${ID} has no config revision ${revision}`);
+    if (!version) return req.reject(404, "revisionNotFound", undefined, [ID, revision]);
     return version.configYaml ?? '';
   }
 
@@ -518,12 +518,12 @@ export default class AdminService extends cds.ApplicationService {
     const ID = keyOf(req);
     const { revisionA, revisionB } = req.data as { revisionA?: number; revisionB?: number };
     if (revisionA == null || revisionB == null) {
-      return req.reject(400, 'Both "revisionA" and "revisionB" are required');
+      return req.reject(400, "diffRevisionsRequired");
     }
     const a = await this.loadVersion(ID, Number(revisionA));
-    if (!a) return req.reject(404, `Service ${ID} has no config revision ${revisionA}`);
+    if (!a) return req.reject(404, "revisionNotFound", undefined, [ID, revisionA]);
     const b = await this.loadVersion(ID, Number(revisionB));
-    if (!b) return req.reject(404, `Service ${ID} has no config revision ${revisionB}`);
+    if (!b) return req.reject(404, "revisionNotFound", undefined, [ID, revisionB]);
     return lineDiff(a.configYaml ?? '', b.configYaml ?? '');
   }
 
@@ -543,18 +543,18 @@ export default class AdminService extends cds.ApplicationService {
     const { Services, ConfigVersions } = this.entities;
     const ID = keyOf(req);
     const { revision } = req.data as { revision?: number };
-    if (revision == null) return req.reject(400, '"revision" is required');
+    if (revision == null) return req.reject(400, "revisionRequired");
 
     const service = (await SELECT.one.from(Services, ID)) as ServiceRow | null;
-    if (!service) return req.reject(404, `Service ${ID} not found`);
+    if (!service) return req.reject(404, "serviceNotFound", undefined, [ID]);
 
     const version = await this.loadVersion(ID, Number(revision));
-    if (!version) return req.reject(404, `Service ${ID} has no config revision ${revision}`);
+    if (!version) return req.reject(404, "revisionNotFound", undefined, [ID, revision]);
     const yaml = version.configYaml ?? '';
 
     // Concurrency guard, identical to deploy(): never race a config-dir write.
     if (service.status === 'deploying') {
-      return req.reject(409, `Service ${ID} is already deploying — wait for it to finish`);
+      return req.reject(409, "alreadyDeploying", undefined, [ID]);
     }
 
     // Append the restored content as a new revision FIRST so history records the
@@ -580,7 +580,7 @@ export default class AdminService extends cds.ApplicationService {
       // so we probe exactly what was restored, not the current model's config).
       const restored = (loadSpec(yaml) as unknown as BuiltConfig) ?? config;
       const verdict = await this.verifyAndMark(ID, slug, restored, service.basePath);
-      if (!verdict.ok) req.info(`Restored config written, but the mock is not live: ${verdict.reason}`);
+      if (!verdict.ok) req.info("restoredNotLive", undefined, [verdict.reason]);
     } catch (err) {
       await UPDATE.entity(Services, ID).with({ status: 'error' });
       throw err;
@@ -602,7 +602,7 @@ export default class AdminService extends cds.ApplicationService {
     const { Services } = this.entities;
     const ID = keyOf(req);
     const service = (await SELECT.one.from(Services, ID)) as ServiceRow | null;
-    if (!service) return req.reject(404, `Service ${ID} not found`);
+    if (!service) return req.reject(404, "serviceNotFound", undefined, [ID]);
 
     // 0. Concurrency guard: a deploy already in flight for this service has the
     //    status pinned to `deploying`. A second, overlapping deploy would race
@@ -610,7 +610,7 @@ export default class AdminService extends cds.ApplicationService {
     //    racing. Sequential re-deploys (status live|error|draft) still proceed;
     //    a `deploying` orphan from a crash is handled by reconcileDeployed at boot.
     if (service.status === 'deploying') {
-      return req.reject(409, `Service ${ID} is already deploying — wait for it to finish`);
+      return req.reject(409, "alreadyDeploying", undefined, [ID]);
     }
 
     // 1. In-progress: persist before doing the work, so a concurrent read (or a
@@ -627,7 +627,7 @@ export default class AdminService extends cds.ApplicationService {
       if (service.protocol === 'odata') {
         const verdict = await this.deployOdata(ID, slug, service.csn);
         if (!verdict.ok) {
-          req.info(`OData model mounted, but the route is not live: ${verdict.reason}`);
+          req.info("odataNotLive", undefined, [verdict.reason]);
         }
       } else {
         const endpoints = await this.readEndpoints(ID);
@@ -643,7 +643,7 @@ export default class AdminService extends cds.ApplicationService {
         //    then persist live|error (logic shared with the boot-time reconcile path).
         const verdict = await this.verifyAndMark(ID, slug, config, service.basePath);
         if (!verdict.ok) {
-          req.info(`Config written, but the mock is not live: ${verdict.reason}`);
+          req.info("configNotLive", undefined, [verdict.reason]);
         }
       }
     } catch (err) {
@@ -797,10 +797,10 @@ export default class AdminService extends cds.ApplicationService {
     const { Services } = this.entities;
     const ID = keyOf(req);
     const { spec } = req.data as { spec?: string };
-    if (!spec) return req.reject(400, '"spec" is required');
+    if (!spec) return req.reject(400, "specRequired");
 
     const service = (await SELECT.one.from(Services, ID)) as ServiceRow | null;
-    if (!service) return req.reject(404, `Service ${ID} not found`);
+    if (!service) return req.reject(404, "serviceNotFound", undefined, [ID]);
 
     let parsed: ReturnType<typeof loadSpec> | null;
     try {
@@ -808,7 +808,7 @@ export default class AdminService extends cds.ApplicationService {
     } catch {
       parsed = null;
     }
-    if (!parsed || !parsed.paths) return req.reject(400, 'The spec has no OpenAPI paths');
+    if (!parsed || !parsed.paths) return req.reject(400, "specNoPaths");
 
     const slug = serviceSlug(service.name);
     const result = openapiToImposter(parsed, { basePath: `/m/${slug}` });
@@ -832,12 +832,12 @@ export default class AdminService extends cds.ApplicationService {
     const { Services } = this.entities;
     const ID = keyOf(req);
     const { wsdl } = req.data as { wsdl?: string };
-    if (!wsdl) return req.reject(400, '"wsdl" is required');
+    if (!wsdl) return req.reject(400, "wsdlRequired");
     const service = (await SELECT.one.from(Services, ID)) as ServiceRow | null;
-    if (!service) return req.reject(404, `Service ${ID} not found`);
+    if (!service) return req.reject(404, "serviceNotFound", undefined, [ID]);
 
     const info = parseWsdl(wsdl);
-    if (info.operations.length === 0) return req.reject(400, 'The WSDL has no SOAP operations');
+    if (info.operations.length === 0) return req.reject(400, "wsdlNoOperations");
     const ct = info.soapVersion === '1.2' ? 'application/soap+xml' : 'text/xml';
     const endpoints = info.operations.map((op) => ({
       operationId: op.name,
@@ -860,12 +860,12 @@ export default class AdminService extends cds.ApplicationService {
     const { Projects, Services, Endpoints, Responses } = this.entities;
     const ID = keyOf(req);
     const { targetSlug } = req.data as { targetSlug?: string };
-    if (!targetSlug) return req.reject(400, 'targetSlug is required');
+    if (!targetSlug) return req.reject(400, "targetSlugRequired");
 
     const project = (await SELECT.one.from(Projects, ID).columns('name', 'description')) as
       | { name: string; description?: string | null }
       | null;
-    if (!project) return req.reject(404, `Project ${ID} not found`);
+    if (!project) return req.reject(404, "projectNotFound", undefined, [ID]);
 
     const services = (await SELECT.from(Services)
       .where({ project_ID: ID })
@@ -932,16 +932,16 @@ export default class AdminService extends cds.ApplicationService {
   private async onImportOpenApi(req: cds.Request): Promise<ImportResult | undefined> {
     const { Projects, Services } = this.entities;
     const { name, spec } = req.data as { name?: string; spec?: string };
-    if (!name || !spec) return req.reject(400, 'Both "name" and "spec" are required');
+    if (!name || !spec) return req.reject(400, "nameAndSpecRequired");
 
     let parsed: ReturnType<typeof loadSpec>;
     try {
       parsed = loadSpec(spec);
     } catch {
-      return req.reject(400, 'The spec is not valid JSON or YAML');
+      return req.reject(400, "specNotValid");
     }
     if (!parsed || typeof parsed !== 'object' || !parsed.paths) {
-      return req.reject(400, 'The document has no OpenAPI paths');
+      return req.reject(400, "documentNoPaths");
     }
 
     const slug = await this.uniqueSlug(slugify(name, { lower: true, strict: true }));
@@ -994,13 +994,13 @@ export default class AdminService extends cds.ApplicationService {
   /** "Drop anything": detect the document kind and delegate to the right import. */
   private async onImportSpec(req: cds.Request): Promise<ImportResult | undefined> {
     const { name, content } = req.data as { name?: string; content?: string };
-    if (!name || !content) return req.reject(400, 'Both "name" and "content" are required');
+    if (!name || !content) return req.reject(400, "nameAndContentRequired");
 
     const kind = detectSpecKind(content);
     if (kind === 'edmx') return this.send('importEdmx', { name, edmx: content }) as Promise<ImportResult>;
     if (kind === 'wsdl') return this.send('importWsdl', { name, wsdl: content }) as Promise<ImportResult>;
     if (kind === 'openapi') return this.send('importOpenApi', { name, spec: content }) as Promise<ImportResult>;
-    return req.reject(400, 'Unrecognised document — expected OpenAPI/Swagger, OData EDMX or WSDL/SOAP');
+    return req.reject(400, "unrecognisedDocument");
   }
 
   /**
@@ -1010,14 +1010,14 @@ export default class AdminService extends cds.ApplicationService {
   private async onImportEdmx(req: cds.Request): Promise<ImportResult | undefined> {
     const { Projects, Services } = this.entities;
     const { name, edmx } = req.data as { name?: string; edmx?: string };
-    if (!name || !edmx) return req.reject(400, 'Both "name" and "edmx" are required');
+    if (!name || !edmx) return req.reject(400, "nameAndEdmxRequired");
 
     const slug = await this.uniqueSlug(slugify(name, { lower: true, strict: true }));
     const csn: CsnLike | null = await edmxToCsn(edmx, slug.replace(/-/g, '_')).catch(() => null);
-    if (!csn) return req.reject(400, 'EDMX conversion failed');
+    if (!csn) return req.reject(400, "edmxConversionFailed");
 
     const entities = entitiesOf(csn);
-    if (entities.length === 0) return req.reject(400, 'The EDMX document has no entities');
+    if (entities.length === 0) return req.reject(400, "edmxNoEntities");
 
     await INSERT.into(Projects).entries({
       slug,
@@ -1058,10 +1058,10 @@ export default class AdminService extends cds.ApplicationService {
   private async onImportWsdl(req: cds.Request): Promise<ImportResult | undefined> {
     const { Projects, Services } = this.entities;
     const { name, wsdl } = req.data as { name?: string; wsdl?: string };
-    if (!name || !wsdl) return req.reject(400, 'Both "name" and "wsdl" are required');
+    if (!name || !wsdl) return req.reject(400, "nameAndWsdlRequired");
 
     const info = parseWsdl(wsdl);
-    if (info.operations.length === 0) return req.reject(400, 'The WSDL has no SOAP operations');
+    if (info.operations.length === 0) return req.reject(400, "wsdlNoOperations");
 
     const slug = await this.uniqueSlug(slugify(name, { lower: true, strict: true }));
     const ct = info.soapVersion === '1.2' ? 'application/soap+xml' : 'text/xml';

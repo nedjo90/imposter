@@ -6,6 +6,15 @@ import MessageToast from "sap/m/MessageToast";
 import type FileUploader from "sap/ui/unified/FileUploader";
 import type { FileUploader$ChangeEvent } from "sap/ui/unified/FileUploader";
 import type ODataModel from "sap/ui/model/odata/v4/ODataModel";
+import type ResourceModel from "sap/ui/model/resource/ResourceModel";
+import type ResourceBundle from "sap/base/i18n/ResourceBundle";
+
+/** Read a translated text from the app's "i18n" ResourceModel. */
+function t(api: ExtensionAPI, key: string, args?: (string | number)[]): string {
+  const model = api.getModel("i18n") as ResourceModel | undefined;
+  const bundle = model?.getResourceBundle() as ResourceBundle | undefined;
+  return bundle?.getText(key, args) ?? key;
+}
 
 /**
  * Standalone event handler for the List Report "Import spec" custom action.
@@ -45,16 +54,16 @@ function resetAndOpen(d: Dialog): void {
 async function confirmPasted(api: ExtensionAPI, d: Dialog): Promise<void> {
   const data = (d.getModel("import") as JSONModel).getData() as { name: string; content: string };
   if (!data.name || !data.content) {
-    MessageToast.show("Please provide a name and a spec/EDMX document");
+    MessageToast.show(t(api, "msgImportNameAndDoc"));
     return;
   }
   try {
     const imported = await importOne(api, data.name, data.content);
-    MessageToast.show(`Imported — ${imported} operation(s)`);
+    MessageToast.show(t(api, "msgImportedOps", [imported]));
     d.close();
     api.refresh();
   } catch (err) {
-    MessageToast.show(`Import failed: ${(err as Error).message}`);
+    MessageToast.show(t(api, "msgImportFailed", [(err as Error).message]));
   }
 }
 
@@ -71,7 +80,8 @@ async function importFiles(api: ExtensionAPI, d: Dialog, files: File[]): Promise
       failed += 1;
     }
   }
-  MessageToast.show(`Imported ${ok} file(s)${failed ? `, ${failed} failed` : ""}`);
+  const failedSuffix = failed ? t(api, "msgImportedFilesFailedSuffix", [failed]) : "";
+  MessageToast.show(t(api, "msgImportedFiles", [ok, failedSuffix]));
   d.close();
   api.refresh();
 }

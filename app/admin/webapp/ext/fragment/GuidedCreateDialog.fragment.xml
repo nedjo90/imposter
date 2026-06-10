@@ -3,32 +3,32 @@
     xmlns="sap.m">
     <Dialog
         id="guidedCreateDialog"
-        title="Create Project"
+        title="{i18n>guidedCreateTitle}"
         contentWidth="32rem"
         resizable="true">
         <content>
             <VBox class="sapUiSmallMargin">
-                <Label text="Project Name" labelFor="projectNameInput" required="true"/>
+                <Label text="{i18n>guidedCreateNameLabel}" labelFor="projectNameInput" required="true"/>
                 <Input
                     id="projectNameInput"
                     value="{guidedCreate>/name}"
-                    placeholder="e.g. Pet Store"
+                    placeholder="{i18n>guidedCreateNamePlaceholder}"
                     valueLiveUpdate="true"
                     class="sapUiTinyMarginBottom"/>
                 <Text
-                    text="A unique slug is derived from the name on the server."
+                    text="{i18n>guidedCreateSlugHint}"
                     class="sapUiTinyMarginTop sapUiTinyMarginBottom"/>
             </VBox>
         </content>
         <beginButton>
             <Button
                 id="createBtn"
-                text="Create"
+                text="{i18n>btnCreate}"
                 type="Emphasized"
                 enabled="{= ${guidedCreate>/name} !== '' }"/>
         </beginButton>
         <endButton>
-            <Button id="cancelBtn" text="Cancel"/>
+            <Button id="cancelBtn" text="{i18n>btnCancel}"/>
         </endButton>
     </Dialog>
 </core:FragmentDefinition>

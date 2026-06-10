@@ -1,0 +1,13 @@
+<core:FragmentDefinition
+    xmlns:core="sap.ui.core"
+    xmlns="sap.m">
+    <MessagePopover>
+        <items>
+            <MessageItem
+                title="{message>message}"
+                type="{message>type}"
+                description="{message>description}"
+                subtitle="{message>additionalText}"/>
+        </items>
+    </MessagePopover>
+</core:FragmentDefinition>

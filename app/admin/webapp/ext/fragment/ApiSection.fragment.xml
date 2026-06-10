@@ -15,15 +15,15 @@
                 selectedKey="both"
                 selectionChange="ApiSection.onModeChange">
                 <items>
-                    <SegmentedButtonItem key="source" text="OpenAPI source" icon="sap-icon://syntax"/>
-                    <SegmentedButtonItem key="both" text="Split" icon="sap-icon://window"/>
-                    <SegmentedButtonItem key="swagger" text="Swagger" icon="sap-icon://documents"/>
+                    <SegmentedButtonItem key="source" text="{i18n>apiModeSource}" icon="sap-icon://syntax"/>
+                    <SegmentedButtonItem key="both" text="{i18n>apiModeSplit}" icon="sap-icon://window"/>
+                    <SegmentedButtonItem key="swagger" text="{i18n>apiModeSwagger}" icon="sap-icon://documents"/>
                 </items>
             </SegmentedButton>
             <ToolbarSpacer/>
             <Button
                 core:require="{ ApiSection: 'imposter/lab/admin/ext/fragment/ApiSection' }"
-                text="Apply changes"
+                text="{i18n>apiApplyChanges}"
                 type="Emphasized"
                 icon="sap-icon://accept"
                 press="ApiSection.onApplySpec"/>

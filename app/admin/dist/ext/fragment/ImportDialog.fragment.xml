@@ -1,0 +1,33 @@
+<core:FragmentDefinition
+    xmlns:core="sap.ui.core"
+    xmlns="sap.m"
+    xmlns:u="sap.ui.unified"
+    xmlns:editor="imposter.lab.admin.ext.control">
+    <Dialog title="Import an API spec" contentWidth="46rem" contentHeight="34rem" resizable="true">
+        <content>
+            <VBox class="sapUiSmallMargin">
+                <Label text="Upload one or more files (OpenAPI / Swagger / EDMX)"/>
+                <u:FileUploader
+                    id="specUploader"
+                    multiple="true"
+                    buttonText="Choose file(s)…"
+                    placeholder="Each file is imported as its own mock"
+                    fileType="json,yaml,yml,xml,edmx"
+                    class="sapUiTinyMarginBottom"/>
+                <Label text="…or paste a single document below" class="sapUiSmallMarginTop"/>
+                <Label text="Mock name" labelFor="importName" required="true"/>
+                <Input id="importName" value="{import>/name}" placeholder="e.g. Pet Store"/>
+                <Label
+                    text="Spec / EDMX (auto-detected)"
+                    class="sapUiTinyMarginTop"/>
+                <editor:CodeEditor value="{import>/content}" editable="true" language="json" height="280px"/>
+            </VBox>
+        </content>
+        <beginButton>
+            <Button text="Import" type="Emphasized"/>
+        </beginButton>
+        <endButton>
+            <Button text="Cancel"/>
+        </endButton>
+    </Dialog>
+</core:FragmentDefinition>

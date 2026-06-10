@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  OVP local annotation override file (static placeholder).
+  Real OVP card annotations are defined in app/overview/annotations.cds and
+  compiled by @sap/cds into $metadata at runtime.  This file satisfies the
+  manifest dataSource reference so that ui5-tooling can resolve it at build time.
+-->
+<edmx:Edmx xmlns:edmx="http://docs.oasis-open.org/odata/ns/edmx" Version="4.0">
+  <edmx:DataServices>
+    <Schema xmlns="http://docs.oasis-open.org/odata/ns/edm" Namespace="imposter.lab.overview.annotations"/>
+  </edmx:DataServices>
+</edmx:Edmx>

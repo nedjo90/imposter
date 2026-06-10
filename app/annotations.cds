@@ -7,8 +7,8 @@ annotate AdminService.Projects with @(
   UI: {
     HeaderInfo: {
       $Type         : 'UI.HeaderInfoType',
-      TypeName      : 'Project',
-      TypeNamePlural: 'Projects',
+      TypeName      : '{i18n>Project}',
+      TypeNamePlural: '{i18n>Projects}',
       Title         : { Value: name },
       Description   : { Value: slug }
     },
@@ -16,11 +16,11 @@ annotate AdminService.Projects with @(
     DataPoint #Health: {
       Value      : healthText,
       Criticality: healthCriticality,
-      Title      : 'Health'
+      Title      : '{i18n>Health}'
     },
     // U17 — KPI tiles in the Project Object Page header.
-    DataPoint #ServiceCount:  { Value: serviceCount,  Title: 'Services' },
-    DataPoint #EndpointCount: { Value: endpointCount, Title: 'Endpoints' },
+    DataPoint #ServiceCount:  { Value: serviceCount,  Title: '{i18n>Services}' },
+    DataPoint #EndpointCount: { Value: endpointCount, Title: '{i18n>Endpoints}' },
     HeaderFacets: [
       { $Type: 'UI.ReferenceFacet', ID: 'hfHealth',    Target: '@UI.DataPoint#Health' },
       { $Type: 'UI.ReferenceFacet', ID: 'hfServices',  Target: '@UI.DataPoint#ServiceCount' },
@@ -33,16 +33,16 @@ annotate AdminService.Projects with @(
       Visualizations : [ '@UI.LineItem' ]
     },
     LineItem: [
-      { Value: name,          Label: 'Name' },
-      { Value: slug,          Label: 'Slug' },
-      { Value: serviceCount,  Label: 'Services' },   // U04 scope
-      { Value: endpointCount, Label: 'Endpoints' },  // U04 scope
-      { $Type: 'UI.DataFieldForAnnotation', Target: '@UI.DataPoint#Health', Label: 'Health' },
-      { Value: modifiedAt,    Label: 'Modified' }     // U02 recency
+      { Value: name,          Label: '{i18n>Name}' },
+      { Value: slug,          Label: '{i18n>Slug}' },
+      { Value: serviceCount,  Label: '{i18n>Services}' },   // U04 scope
+      { Value: endpointCount, Label: '{i18n>Endpoints}' },  // U04 scope
+      { $Type: 'UI.DataFieldForAnnotation', Target: '@UI.DataPoint#Health', Label: '{i18n>Health}' },
+      { Value: modifiedAt,    Label: '{i18n>Modified}' }     // U02 recency
     ],
     Facets: [
-      { $Type: 'UI.ReferenceFacet', ID: 'General',  Label: 'General',  Target: '@UI.FieldGroup#General' },
-      { $Type: 'UI.ReferenceFacet', ID: 'Services', Label: 'Services', Target: 'services/@UI.LineItem' }
+      { $Type: 'UI.ReferenceFacet', ID: 'General',  Label: '{i18n>General}',  Target: '@UI.FieldGroup#General' },
+      { $Type: 'UI.ReferenceFacet', ID: 'Services', Label: '{i18n>Services}', Target: 'services/@UI.LineItem' }
     ],
     FieldGroup #General: {
       Data: [
@@ -53,17 +53,17 @@ annotate AdminService.Projects with @(
     }
   }
 ) {
-  name @title: 'Name';
-  slug @title: 'Slug';
-  description @title: 'Description'  @UI.MultiLineText;
+  name @title: '{i18n>Name}';
+  slug @title: '{i18n>Slug}';
+  description @title: '{i18n>Description}'  @UI.MultiLineText;
 };
 
 // U04 — display-only scope counts + health (populated in srv after READ).
 extend projection AdminService.Projects with {
-  virtual null as serviceCount      : Integer @title: 'Services'  @Core.Computed,
-  virtual null as endpointCount     : Integer @title: 'Endpoints' @Core.Computed,
+  virtual null as serviceCount      : Integer @title: '{i18n>Services}'  @Core.Computed,
+  virtual null as endpointCount     : Integer @title: '{i18n>Endpoints}' @Core.Computed,
   virtual null as healthCriticality : Integer @Core.Computed,
-  virtual null as healthText        : String  @title: 'Health'    @Core.Computed,
+  virtual null as healthText        : String  @title: '{i18n>Health}'    @Core.Computed,
   // U04 lot L — status mix for the Harvey-Ball micro-chart.
   virtual null as live  : Integer @Core.Computed,
   virtual null as draft : Integer @Core.Computed,
@@ -82,8 +82,8 @@ annotate AdminService.Services with @(
   UI: {
     HeaderInfo: {
       $Type         : 'UI.HeaderInfoType',
-      TypeName      : 'Service',
-      TypeNamePlural: 'Services',
+      TypeName      : '{i18n>Service}',
+      TypeNamePlural: '{i18n>Services}',
       Title         : { Value: name },
       Description   : { Value: protocol }
     },
@@ -94,41 +94,41 @@ annotate AdminService.Services with @(
       Visualizations : [ '@UI.LineItem' ]
     },
     // U37 — is the service ready to deploy?
-    DataPoint #Deployable: { Value: deployableText, Criticality: deployableCriticality, Title: 'Deployable' },
+    DataPoint #Deployable: { Value: deployableText, Criticality: deployableCriticality, Title: '{i18n>Deployable}' },
     // U19 — status + deployability as header KPIs on the Service Object Page.
-    DataPoint #Status: { Value: status, Criticality: statusCriticality, Title: 'Status' },
+    DataPoint #Status: { Value: status, Criticality: statusCriticality, Title: '{i18n>Status}' },
     // U36 — coverage as a header progress indicator.
-    DataPoint #Coverage: { Value: coverage, Title: 'Coverage', Visualization: #Progress, TargetValue: 100 },
+    DataPoint #Coverage: { Value: coverage, Title: '{i18n>Coverage}', Visualization: #Progress, TargetValue: 100 },
     HeaderFacets: [
       { $Type: 'UI.ReferenceFacet', ID: 'hfStatus',     Target: '@UI.DataPoint#Status' },
       { $Type: 'UI.ReferenceFacet', ID: 'hfDeployable', Target: '@UI.DataPoint#Deployable' },
       { $Type: 'UI.ReferenceFacet', ID: 'hfCoverage',   Target: '@UI.DataPoint#Coverage' }
     ],
     LineItem: [
-      { Value: name,          Label: 'Name' },
-      { Value: protocol,      Label: 'Protocol' },
-      { Value: basePath,      Label: 'Base path' },
-      { Value: status,        Label: 'Status', Criticality: statusCriticality },
-      { Value: endpointCount, Label: 'Endpoints' },       // U04
-      { Value: currentRevision, Label: 'Revision' },      // U04
-      { $Type: 'UI.DataFieldForAnnotation', Target: '@UI.DataPoint#Coverage',   Label: 'Coverage' },   // U35/U36
-      { $Type: 'UI.DataFieldForAnnotation', Target: '@UI.DataPoint#Deployable', Label: 'Deployable' }, // U37
-      { Value: modifiedAt,    Label: 'Modified' },         // U02
+      { Value: name,          Label: '{i18n>Name}' },
+      { Value: protocol,      Label: '{i18n>Protocol}' },
+      { Value: basePath,      Label: '{i18n>BasePath}' },
+      { Value: status,        Label: '{i18n>Status}', Criticality: statusCriticality },
+      { Value: endpointCount, Label: '{i18n>Endpoints}' },       // U04
+      { Value: currentRevision, Label: '{i18n>Revision}' },      // U04
+      { $Type: 'UI.DataFieldForAnnotation', Target: '@UI.DataPoint#Coverage',   Label: '{i18n>Coverage}' },   // U35/U36
+      { $Type: 'UI.DataFieldForAnnotation', Target: '@UI.DataPoint#Deployable', Label: '{i18n>Deployable}' }, // U37
+      { Value: modifiedAt,    Label: '{i18n>Modified}' },         // U02
       // Lifecycle actions as STANDARD FE bound actions — FE wires them natively
       // and reliably (single set, no custom handler). The duplicate set used to
       // come from the custom MassLifecycleHandler toolbar actions in the manifest,
       // which were removed because they did not reliably resolve the selection.
-      { $Type: 'UI.DataFieldForAction', Action: 'AdminService.generateConfig', Label: 'Generate config' },
-      { $Type: 'UI.DataFieldForAction', Action: 'AdminService.deploy',         Label: 'Deploy' }
+      { $Type: 'UI.DataFieldForAction', Action: 'AdminService.generateConfig', Label: '{i18n>GenerateConfig}' },
+      { $Type: 'UI.DataFieldForAction', Action: 'AdminService.deploy',         Label: '{i18n>Deploy}' }
     ],
     // U03 quick-view SelectionVariants (#Draft/#Live/#Error) removed with the
     // unreachable ServicesList List Report (review 3.6); they were referenced
     // only by that target's quickVariantSelection. The Overview wave's "all
     // services" cards use the independent OVP-prefixed variants.
     Facets: [
-      { $Type: 'UI.ReferenceFacet', ID: 'General',   Label: 'General',        Target: '@UI.FieldGroup#General' },
-      { $Type: 'UI.ReferenceFacet', ID: 'Endpoints', Label: 'Endpoints',      Target: 'endpoints/@UI.LineItem' },
-      { $Type: 'UI.ReferenceFacet', ID: 'Versions',  Label: 'Config versions', Target: 'versions/@UI.LineItem' } // U34
+      { $Type: 'UI.ReferenceFacet', ID: 'General',   Label: '{i18n>General}',        Target: '@UI.FieldGroup#General' },
+      { $Type: 'UI.ReferenceFacet', ID: 'Endpoints', Label: '{i18n>Endpoints}',      Target: 'endpoints/@UI.LineItem' },
+      { $Type: 'UI.ReferenceFacet', ID: 'Versions',  Label: '{i18n>ConfigVersions}', Target: 'versions/@UI.LineItem' } // U34
     ],
     FieldGroup #General: {
       Data: [
@@ -143,13 +143,13 @@ annotate AdminService.Services with @(
     }
   }
 ) {
-  name     @title: 'Name';
-  protocol @title: 'Protocol' @Common.ValueListWithFixedValues;  // U01
-  source   @title: 'Source'   @Common.ValueListWithFixedValues;  // U01
-  sourceUri @title: 'Source URI';
-  basePath @title: 'Base path';
-  status   @title: 'Status'   @Common.ValueListWithFixedValues;  // U01
-  apiKey   @title: 'API key';                                    // U16
+  name     @title: '{i18n>Name}';
+  protocol @title: '{i18n>Protocol}' @Common.ValueListWithFixedValues;  // U01
+  source   @title: '{i18n>Source}'   @Common.ValueListWithFixedValues;  // U01
+  sourceUri @title: '{i18n>SourceURI}';
+  basePath @title: '{i18n>BasePath}';
+  status   @title: '{i18n>Status}'   @Common.ValueListWithFixedValues;  // U01
+  apiKey   @title: '{i18n>APIKey}';                                     // U16
   csn      @readonly;                                            // U16 — derived, not hand-edited
   // U14 — show the parent project's name, never its UUID.
   project  @Common.Text: project.name  @Common.TextArrangement: #TextOnly;
@@ -161,14 +161,14 @@ annotate AdminService.Services with @(
 // declared display-only and filled by the after('READ') handler.
 extend projection AdminService.Services with {
   virtual null as statusCriticality : Integer @Core.Computed,
-  virtual null as endpointCount     : Integer @title: 'Endpoints' @Core.Computed,
-  virtual null as responseCount     : Integer @title: 'Responses' @Core.Computed,
-  virtual null as currentRevision   : Integer @title: 'Revision'  @Core.Computed,
+  virtual null as endpointCount     : Integer @title: '{i18n>Endpoints}' @Core.Computed,
+  virtual null as responseCount     : Integer @title: '{i18n>Responses}' @Core.Computed,
+  virtual null as currentRevision   : Integer @title: '{i18n>Revision}'  @Core.Computed,
   // U37/U20 — deployability (populated after READ).
   virtual null as deployable            : Boolean @Core.Computed,
-  virtual null as deployableText        : String  @title: 'Deployable' @Core.Computed,
+  virtual null as deployableText        : String  @title: '{i18n>Deployable}' @Core.Computed,
   virtual null as deployableCriticality : Integer @Core.Computed,
-  virtual null as coverage              : Integer @title: 'Coverage' @Core.Computed,  // U36
+  virtual null as coverage              : Integer @title: '{i18n>Coverage}' @Core.Computed,  // U36
   // Vague 3.4 — protocol-aware editor source: the CodeEditor binds {editorSource}
   // (= spec | wsdl | edmx) and {editorLanguage} (= json | xml) directly, instead of
   // the old core:require formatter hack. Populated in the after('READ') handler.
@@ -187,24 +187,24 @@ annotate AdminService.Endpoints with @(
     // U21 — header so the Endpoint Object Page reads "GET /orders".
     HeaderInfo: {
       $Type         : 'UI.HeaderInfoType',
-      TypeName      : 'Endpoint',
-      TypeNamePlural: 'Endpoints',
+      TypeName      : '{i18n>Endpoint}',
+      TypeNamePlural: '{i18n>Endpoints}',
       Title         : { Value: path },
       Description   : { Value: method }
     },
     // U31 — response count as a header KPI.
-    DataPoint #Responses: { Value: responseCount, Title: 'Responses' },
+    DataPoint #Responses: { Value: responseCount, Title: '{i18n>Responses}' },
     HeaderFacets: [ { $Type: 'UI.ReferenceFacet', ID: 'hfEpResponses', Target: '@UI.DataPoint#Responses' } ],
     LineItem: [
-      { Value: method,        Label: 'Method' },
-      { Value: path,          Label: 'Path' },
-      { Value: operationId,   Label: 'Operation' },
-      { Value: responseCount, Label: 'Responses' }, // U31
-      { Value: summary,       Label: 'Summary' }
+      { Value: method,        Label: '{i18n>Method}' },
+      { Value: path,          Label: '{i18n>Path}' },
+      { Value: operationId,   Label: '{i18n>Operation}' },
+      { Value: responseCount, Label: '{i18n>Responses}' }, // U31
+      { Value: summary,       Label: '{i18n>Summary}' }
     ],
     Facets: [
-      { $Type: 'UI.ReferenceFacet', ID: 'General',   Label: 'General',   Target: '@UI.FieldGroup#General' },
-      { $Type: 'UI.ReferenceFacet', ID: 'Responses', Label: 'Responses', Target: 'responses/@UI.LineItem' }
+      { $Type: 'UI.ReferenceFacet', ID: 'General',   Label: '{i18n>General}',   Target: '@UI.FieldGroup#General' },
+      { $Type: 'UI.ReferenceFacet', ID: 'Responses', Label: '{i18n>Responses}', Target: 'responses/@UI.LineItem' }
     ],
     FieldGroup #General: {
       Data: [
@@ -216,15 +216,15 @@ annotate AdminService.Endpoints with @(
     }
   }
 ) {
-  method      @title: 'Method' @Common.ValueListWithFixedValues;  // U01
-  path        @title: 'Path';
-  operationId @title: 'Operation';
-  summary     @title: 'Summary';
+  method      @title: '{i18n>Method}' @Common.ValueListWithFixedValues;  // U01
+  path        @title: '{i18n>Path}';
+  operationId @title: '{i18n>Operation}';
+  summary     @title: '{i18n>Summary}';
 };
 
 // U31 — response count per endpoint (populated after READ).
 extend projection AdminService.Endpoints with {
-  virtual null as responseCount : Integer @title: 'Responses' @Core.Computed
+  virtual null as responseCount : Integer @title: '{i18n>Responses}' @Core.Computed
 }
 
 //
@@ -235,27 +235,27 @@ annotate AdminService.Responses with @(
     // U21 — Response Object Page header "200 · application/json".
     HeaderInfo: {
       $Type         : 'UI.HeaderInfoType',
-      TypeName      : 'Response',
-      TypeNamePlural: 'Responses',
+      TypeName      : '{i18n>Response}',
+      TypeNamePlural: '{i18n>Responses}',
       Title         : { Value: statusCode },
       Description   : { Value: contentType }
     },
     LineItem: [
-      { Value: statusCode,  Label: 'Status', Criticality: statusCriticality }, // U05/U28
-      { Value: contentType, Label: 'Content-Type' },
-      { Value: delayMs,     Label: 'Delay (ms)', Criticality: delayCriticality }, // U15
-      { Value: isTemplate,  Label: 'Template' },
+      { Value: statusCode,  Label: '{i18n>Status}', Criticality: statusCriticality }, // U05/U28
+      { Value: contentType, Label: '{i18n>ContentType}' },
+      { Value: delayMs,     Label: '{i18n>DelayMs}', Criticality: delayCriticality }, // U15
+      { Value: isTemplate,  Label: '{i18n>Template}' },
       // U28/U30 — contextual authoring actions.
-      { $Type: 'UI.DataFieldForAction', Action: 'AdminService.duplicate',       Label: 'Duplicate' },
-      { $Type: 'UI.DataFieldForAction', Action: 'AdminService.addErrorVariant', Label: 'Add error variant' },
-      { $Type: 'UI.DataFieldForAction', Action: 'AdminService.toggleTemplate',  Label: 'Toggle template' },
-      { $Type: 'UI.DataFieldForAction', Action: 'AdminService.moveUp',          Label: 'Move up' },
-      { $Type: 'UI.DataFieldForAction', Action: 'AdminService.moveDown',        Label: 'Move down' }
+      { $Type: 'UI.DataFieldForAction', Action: 'AdminService.duplicate',       Label: '{i18n>Duplicate}' },
+      { $Type: 'UI.DataFieldForAction', Action: 'AdminService.addErrorVariant', Label: '{i18n>AddErrorVariant}' },
+      { $Type: 'UI.DataFieldForAction', Action: 'AdminService.toggleTemplate',  Label: '{i18n>ToggleTemplate}' },
+      { $Type: 'UI.DataFieldForAction', Action: 'AdminService.moveUp',          Label: '{i18n>MoveUp}' },
+      { $Type: 'UI.DataFieldForAction', Action: 'AdminService.moveDown',        Label: '{i18n>MoveDown}' }
     ],
     Identification: [
-      { $Type: 'UI.DataFieldForAction', Action: 'AdminService.duplicate',       Label: 'Duplicate' },
-      { $Type: 'UI.DataFieldForAction', Action: 'AdminService.addErrorVariant', Label: 'Add error variant' },
-      { $Type: 'UI.DataFieldForAction', Action: 'AdminService.toggleTemplate',  Label: 'Toggle template' }
+      { $Type: 'UI.DataFieldForAction', Action: 'AdminService.duplicate',       Label: '{i18n>Duplicate}' },
+      { $Type: 'UI.DataFieldForAction', Action: 'AdminService.addErrorVariant', Label: '{i18n>AddErrorVariant}' },
+      { $Type: 'UI.DataFieldForAction', Action: 'AdminService.toggleTemplate',  Label: '{i18n>ToggleTemplate}' }
     ],
     // U30/U26/U27 — responses ordered by matching priority then status code.
     PresentationVariant: {
@@ -264,32 +264,32 @@ annotate AdminService.Responses with @(
     },
     // U22 — four semantic sections: Identity / Body / Matching / Chaos.
     Facets: [
-      { $Type: 'UI.ReferenceFacet', ID: 'Identity', Label: 'Identité', Target: '@UI.FieldGroup#Identity' },
-      { $Type: 'UI.ReferenceFacet', ID: 'Body',     Label: 'Corps',    Target: '@UI.FieldGroup#Body' },
-      { $Type: 'UI.ReferenceFacet', ID: 'Matching', Label: 'Matching', Target: '@UI.FieldGroup#Matching' },
-      { $Type: 'UI.ReferenceFacet', ID: 'Chaos',    Label: 'Chaos',    Target: '@UI.FieldGroup#Chaos' }
+      { $Type: 'UI.ReferenceFacet', ID: 'Identity', Label: '{i18n>Identity}', Target: '@UI.FieldGroup#Identity' },
+      { $Type: 'UI.ReferenceFacet', ID: 'Body',     Label: '{i18n>Body}',     Target: '@UI.FieldGroup#Body' },
+      { $Type: 'UI.ReferenceFacet', ID: 'Matching', Label: '{i18n>Matching}', Target: '@UI.FieldGroup#Matching' },
+      { $Type: 'UI.ReferenceFacet', ID: 'Chaos',    Label: '{i18n>Chaos}',    Target: '@UI.FieldGroup#Chaos' }
     ],
     FieldGroup #Identity: { Data: [ { Value: statusCode }, { Value: contentType }, { Value: isTemplate } ] },
     FieldGroup #Body:     { Data: [ { Value: body } ] },
     FieldGroup #Matching: { Data: [ { Value: matchRule } ] },
     FieldGroup #Chaos: {
       Data: [
-        { $Type: 'UI.DataFieldForAnnotation', Target: '@UI.DataPoint#Delay', Label: 'Latence' },
+        { $Type: 'UI.DataFieldForAnnotation', Target: '@UI.DataPoint#Delay', Label: '{i18n>Latency}' },
         { Value: delayMs },
         { Value: fail }
       ]
     },
-    DataPoint #Delay: { Value: delayMs, Title: 'Latence (ms)', Criticality: delayCriticality }
+    DataPoint #Delay: { Value: delayMs, Title: '{i18n>LatencyMs}', Criticality: delayCriticality }
   }
 ) {
-  statusCode  @title: 'Status code';
-  contentType @title: 'Content-Type';
-  body        @title: 'Body'  @UI.MultiLineText;
-  isTemplate  @title: 'Template';
-  delayMs     @title: 'Delay (ms)';
-  fail        @title: 'Failure mode' @Common.ValueListWithFixedValues;  // U01
-  priority    @title: 'Priority';                                       // U30
-  matchRule   @title: 'Match rule'  @UI.MultiLineText;  // U22 — expose matchRule
+  statusCode  @title: '{i18n>StatusCode}';
+  contentType @title: '{i18n>ContentType}';
+  body        @title: '{i18n>Body}'  @UI.MultiLineText;
+  isTemplate  @title: '{i18n>Template}';
+  delayMs     @title: '{i18n>DelayMs}';
+  fail        @title: '{i18n>FailureMode}' @Common.ValueListWithFixedValues;  // U01
+  priority    @title: '{i18n>Priority}';                                      // U30
+  matchRule   @title: '{i18n>MatchRule}'  @UI.MultiLineText;  // U22 — expose matchRule
 };
 
 // U05/U22/U28 — response criticalities (populated in srv after READ; see note
@@ -306,9 +306,9 @@ annotate AdminService.ConfigVersions with @(
   UI: {
     // U34 — visible revision history on the Service Object Page.
     LineItem: [
-      { Value: revision,  Label: 'Revision' },
-      { Value: note,      Label: 'Note' },
-      { Value: createdAt, Label: 'Created' }
+      { Value: revision,  Label: '{i18n>Revision}' },
+      { Value: note,      Label: '{i18n>Note}' },
+      { Value: createdAt, Label: '{i18n>Created}' }
     ]
   },
   Capabilities: {
@@ -317,8 +317,8 @@ annotate AdminService.ConfigVersions with @(
     DeleteRestrictions: { Deletable: false }
   }
 ) {
-  revision @title: 'Revision';
-  note     @title: 'Note';
+  revision @title: '{i18n>Revision}';
+  note     @title: '{i18n>Note}';
 };
 
 //
@@ -326,14 +326,14 @@ annotate AdminService.ConfigVersions with @(
 //
 annotate AdminService.Services with @(
   UI.Identification: [
-    { $Type: 'UI.DataFieldForAction', Action: 'AdminService.generateConfig', Label: 'Generate config' },
-    { $Type: 'UI.DataFieldForAction', Action: 'AdminService.deploy',         Label: 'Deploy' },
+    { $Type: 'UI.DataFieldForAction', Action: 'AdminService.generateConfig', Label: '{i18n>GenerateConfig}' },
+    { $Type: 'UI.DataFieldForAction', Action: 'AdminService.deploy',         Label: '{i18n>Deploy}' },
     // Piece 07 §3 — act on the config history (revision passed via the action's
     // parameter dialog). Download a revision's YAML, restore a past revision
     // (redeploys + records a new revision), diff two revisions.
-    { $Type: 'UI.DataFieldForAction', Action: 'AdminService.downloadConfig', Label: 'Download config…' },
-    { $Type: 'UI.DataFieldForAction', Action: 'AdminService.restoreConfig',  Label: 'Restore revision…' },
-    { $Type: 'UI.DataFieldForAction', Action: 'AdminService.diffConfig',     Label: 'Diff revisions…' }
+    { $Type: 'UI.DataFieldForAction', Action: 'AdminService.downloadConfig', Label: '{i18n>DownloadConfig}' },
+    { $Type: 'UI.DataFieldForAction', Action: 'AdminService.restoreConfig',  Label: '{i18n>RestoreRevision}' },
+    { $Type: 'UI.DataFieldForAction', Action: 'AdminService.diffConfig',     Label: '{i18n>DiffRevisions}' }
   ]
 );
 

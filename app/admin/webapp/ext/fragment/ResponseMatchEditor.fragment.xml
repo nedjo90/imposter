@@ -4,7 +4,7 @@
   xmlns:ce="sap.ui.codeeditor">
   <VBox class="sapUiSmallMargin">
     <Text
-      text="Conditions de correspondance (JSON) évaluées par le moteur de mock."
+      text="{i18n>matchRuleHint}"
       class="sapUiTinyMarginBottom"/>
     <ce:CodeEditor
       value="{matchRule}"

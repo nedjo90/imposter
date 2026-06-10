@@ -8,9 +8,9 @@
         Override the static texts or bind them to an i18n model as needed.
     -->
     <es:EmptyState
-        title="No entries found"
-        description="There are no items matching your current filters. Try adjusting your search or create a new entry."
+        title="{i18n>emptyStateTitle}"
+        description="{i18n>emptyStateDescription}"
         illustrationType="sapIllus-NoEntries"
-        actionText="Create Entry"
+        actionText="{i18n>emptyStateAction}"
         action=".onEmptyStateAction"/>
 </core:FragmentDefinition>

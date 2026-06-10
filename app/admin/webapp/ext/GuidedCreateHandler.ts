@@ -5,6 +5,15 @@ import MessageToast from "sap/m/MessageToast";
 import type ODataModel from "sap/ui/model/odata/v4/ODataModel";
 import type ODataListBinding from "sap/ui/model/odata/v4/ODataListBinding";
 import type Context from "sap/ui/model/odata/v4/Context";
+import type ResourceModel from "sap/ui/model/resource/ResourceModel";
+import type ResourceBundle from "sap/base/i18n/ResourceBundle";
+
+/** Read a translated text from the app's "i18n" ResourceModel. */
+function t(api: ExtensionAPI, key: string, args?: (string | number)[]): string {
+  const model = api.getModel("i18n") as ResourceModel | undefined;
+  const bundle = model?.getResourceBundle() as ResourceBundle | undefined;
+  return bundle?.getText(key, args) ?? key;
+}
 
 /**
  * Guided project creation handler for the List Report page.
@@ -84,7 +93,7 @@ async function confirmCreate(api: ExtensionAPI, d: Dialog): Promise<void> {
   const data = gcModel.getData() as GuidedCreateData;
 
   if (!data.name) {
-    MessageToast.show("Please enter a project name");
+    MessageToast.show(t(api, "msgProjectNameRequired"));
     return;
   }
 
@@ -97,10 +106,10 @@ async function confirmCreate(api: ExtensionAPI, d: Dialog): Promise<void> {
     // confirm — then read back the slug the server assigned.
     await created.created();
     const slug = (created.getProperty("slug") as string) || "";
-    MessageToast.show(`Project "${data.name}" created (${slug})`);
+    MessageToast.show(t(api, "msgProjectCreated", [data.name, slug]));
     d.close();
     api.refresh();
   } catch (err) {
-    MessageToast.show(`Create failed: ${(err as Error).message}`);
+    MessageToast.show(t(api, "msgCreateFailed", [(err as Error).message]));
   }
 }

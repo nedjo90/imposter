@@ -4,12 +4,12 @@
   xmlns:ce="sap.ui.codeeditor">
   <VBox class="sapUiSmallMargin">
     <OverflowToolbar>
-      <Title text="Corps de la réponse" level="H3"/>
+      <Title text="{i18n>responseBodyTitle}" level="H3"/>
       <ToolbarSpacer/>
       <Button
-        text="Format body"
+        text="{i18n>btnFormatBody}"
         icon="sap-icon://syntax"
-        tooltip="Pretty-print a JSON body"
+        tooltip="{i18n>formatBodyTooltip}"
         press="imposter.lab.admin.ext.fragment.ResponseBodyEditor.onFormat"/>
     </OverflowToolbar>
     <ce:CodeEditor

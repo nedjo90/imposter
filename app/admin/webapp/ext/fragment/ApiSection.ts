@@ -4,6 +4,16 @@ import type UI5Event from "sap/ui/base/Event";
 import type Control from "sap/ui/core/Control";
 import type Context from "sap/ui/model/odata/v4/Context";
 import type ODataModel from "sap/ui/model/odata/v4/ODataModel";
+import type ManagedObject from "sap/ui/base/ManagedObject";
+import type ResourceModel from "sap/ui/model/resource/ResourceModel";
+import type ResourceBundle from "sap/base/i18n/ResourceBundle";
+
+/** Read a translated text from the "i18n" ResourceModel reachable from a control. */
+function t(source: ManagedObject, key: string, args?: (string | number)[]): string {
+  const model = source.getModel("i18n") as ResourceModel | undefined;
+  const bundle = model?.getResourceBundle() as ResourceBundle | undefined;
+  return bundle?.getText(key, args) ?? key;
+}
 
 /**
  * Handler for the merged "API" custom section: an OpenAPI source editor and the
@@ -61,7 +71,7 @@ export function onModeChange(event: UI5Event): void {
   const key = seg.getSelectedKey();
   const splitter = findSplitter(seg);
   if (!splitter) {
-    MessageToast.show(`mode ${key}: splitter not found`);
+    MessageToast.show(t(seg, "msgSplitterNotFound", [key]));
     return;
   }
   const areas = splitter.getContentAreas();
@@ -92,21 +102,20 @@ export function onApplySpec(event: UI5Event): void {
   const count = obj?.endpointCount ?? 0;
 
   MessageBox.confirm(
-    `Cette opération remplacera ${count} endpoint(s) et toutes leurs réponses éditées.\n` +
-      `Les réponses personnalisées seront définitivement perdues.`,
+    t(button, "msgApplyConfirm", [count]),
     {
-      title: "Appliquer la spec ?",
+      title: t(button, "msgApplyConfirmTitle"),
       actions: [MessageBox.Action.OK, MessageBox.Action.CANCEL],
       emphasizedAction: MessageBox.Action.CANCEL,
       onClose: (action: string | null) => {
-        if (action === MessageBox.Action.OK) applySource(context, value, protocol);
+        if (action === MessageBox.Action.OK) applySource(button, context, value, protocol);
       },
     },
   );
 }
 
 /** Execute the applySpec/applyWsdl action and refresh the row. */
-function applySource(context: Context, value: string, protocol: string): void {
+function applySource(source: Control, context: Context, value: string, protocol: string): void {
   const isSoap = protocol === "soap";
   const action = (context.getModel() as ODataModel).bindContext(
     isSoap ? "AdminService.applyWsdl(...)" : "AdminService.applySpec(...)",
@@ -116,6 +125,6 @@ function applySource(context: Context, value: string, protocol: string): void {
   void action
     .invoke()
     .then(() => context.refresh())
-    .then(() => MessageToast.show(isSoap ? "WSDL applied — endpoints re-derived" : "OpenAPI applied — endpoints re-derived"))
-    .catch((err: unknown) => MessageToast.show(`Apply failed: ${(err as Error).message}`));
+    .then(() => MessageToast.show(t(source, isSoap ? "msgWsdlApplied" : "msgSpecApplied")))
+    .catch((err: unknown) => MessageToast.show(t(source, "msgApplyFailed", [(err as Error).message])));
 }

@@ -1,6 +1,8 @@
 import Control from "sap/ui/core/Control";
 import type RenderManager from "sap/ui/core/RenderManager";
 import type EmptyState from "./EmptyState";
+import type ResourceModel from "sap/ui/model/resource/ResourceModel";
+import type ResourceBundle from "sap/base/i18n/ResourceBundle";
 
 /**
  * Fiori Elements extension — a UI5 custom control (TypeScript) that renders an
@@ -220,6 +222,13 @@ export default class ApiExplorer extends Control {
   /** Holds the EmptyState instance so we can destroy it on re-render. */
   private _emptyState?: EmptyState;
 
+  /** Read a translated text from the app's "i18n" ResourceModel. */
+  private t(key: string): string {
+    const model = this.getModel("i18n") as ResourceModel | undefined;
+    const bundle = model?.getResourceBundle() as ResourceBundle | undefined;
+    return bundle?.getText(key) ?? key;
+  }
+
   onAfterRendering(): void {
     const dom = this.getDomRef() as HTMLElement | null;
     if (!dom) return;
@@ -240,11 +249,8 @@ export default class ApiExplorer extends Control {
           if (!container) return;
           const es = new EmptyStateClass();
           es.setProperty("illustrationType", "sapIllus-NoData");
-          es.setProperty("title", "No API document available");
-          es.setProperty(
-            "description",
-            "Upload or paste an OpenAPI/Swagger specification to explore and try out this service's API.",
-          );
+          es.setProperty("title", this.t("apiExplorerEmptyTitle"));
+          es.setProperty("description", this.t("apiExplorerEmptyDescription"));
           es.placeAt(container);
           this._emptyState = es;
         },
@@ -258,14 +264,14 @@ export default class ApiExplorer extends Control {
     const overlay = document.createElement("div");
     overlay.setAttribute("style", OVERLAY_STYLE);
     overlay.setAttribute("role", "status");
-    overlay.setAttribute("aria-label", "Loading API reference");
+    overlay.setAttribute("aria-label", this.t("apiExplorerLoadingAria"));
 
     const spinner = document.createElement("span");
     spinner.setAttribute("style", SPINNER_STYLE);
     spinner.setAttribute("aria-hidden", "true");
 
     const label = document.createElement("span");
-    label.textContent = "Loading API reference…"; // "Loading API reference…"
+    label.textContent = this.t("apiExplorerLoading");
 
     overlay.appendChild(spinner);
     overlay.appendChild(label);
@@ -282,7 +288,7 @@ export default class ApiExplorer extends Control {
     iframe.style.width = "100%";
     iframe.style.height = "100%";
     iframe.style.border = "0";
-    iframe.title = "API reference";
+    iframe.title = this.t("apiExplorerFrameTitle");
     // Hide iframe until loaded to avoid a flash of unstyled content.
     iframe.style.opacity = "0";
     iframe.style.transition = "opacity 0.2s ease";

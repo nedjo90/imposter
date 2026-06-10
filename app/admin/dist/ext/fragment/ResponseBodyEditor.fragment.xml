@@ -1,0 +1,20 @@
+<core:FragmentDefinition
+  xmlns:core="sap.ui.core"
+  xmlns="sap.m"
+  xmlns:ce="imposter.lab.admin.ext.control">
+  <VBox class="sapUiSmallMargin">
+    <OverflowToolbar>
+      <Title text="Corps de la réponse" level="H3"/>
+      <ToolbarSpacer/>
+      <Button
+        text="Format body"
+        icon="sap-icon://syntax"
+        tooltip="Pretty-print a JSON body"
+        press="imposter.lab.admin.ext.fragment.ResponseBodyEditor.onFormat"/>
+    </OverflowToolbar>
+    <ce:CodeEditor
+      value="{body}"
+      language="json"
+      height="calc(100vh - 24rem)"/>
+  </VBox>
+</core:FragmentDefinition>
