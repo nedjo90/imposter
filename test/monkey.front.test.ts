@@ -7,11 +7,9 @@
  * input it can construct. A 2xx or a clean 4xx is fine; a 5xx (or no HTTP
  * response at all) is a bug. Seeds are printed for reproduction.
  */
-import { mkdtempSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
 // Route generated config writes to a throwaway dir so deploy() doesn't touch the repo.
-process.env.IMPOSTER_CONFIG_DIR = mkdtempSync(join(tmpdir(), 'monkey-cfg-'));
+import { bootConfigDir } from './helpers/cds-boot.js';
+bootConfigDir('monkey-cfg-');
 
 import cds from '@sap/cds';
 import { describe, it } from 'node:test';

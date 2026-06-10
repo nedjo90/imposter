@@ -8,12 +8,10 @@
  * idempotence, 404 on a missing service, and protocol/api-key specifics.
  */
 /* eslint-disable @typescript-eslint/no-explicit-any -- test helpers access dynamic OData payloads */
-import { mkdtempSync } from 'node:fs';
 import { readdir, readFile } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-process.env.IMPOSTER_CONFIG_DIR = mkdtempSync(join(tmpdir(), 'deploy-cfg-'));
-const CONFIG_ROOT = process.env.IMPOSTER_CONFIG_DIR;
+import { bootConfigDir } from './helpers/cds-boot.js';
+const CONFIG_ROOT = bootConfigDir('deploy-cfg-');
 
 import { ensureStubDataPlane, startStub } from './dataplane-stub.js';
 import cds from '@sap/cds';

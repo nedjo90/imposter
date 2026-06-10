@@ -2,6 +2,11 @@ import cds from '@sap/cds';
 import { describe, it } from 'node:test';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
+import { bootConfigDir } from './helpers/cds-boot.js';
+
+// Route any generated config-dir writes to a throwaway temp dir, keeping the
+// generated Imposter config out of the repo working tree.
+bootConfigDir('adminsvc-soap-');
 
 const api = cds.test(__dirname + '/..');
 const { GET, POST, expect } = api;

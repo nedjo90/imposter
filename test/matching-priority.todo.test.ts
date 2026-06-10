@@ -26,6 +26,11 @@ import cds from '@sap/cds';
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 import YAML from 'yaml';
+import { bootConfigDir } from './helpers/cds-boot.js';
+
+// Route any generated config-dir writes to a throwaway temp dir, keeping the
+// generated Imposter config out of the repo working tree.
+bootConfigDir('matching-priority-');
 
 const api = cds.test(__dirname + '/..');
 const { GET, POST } = api as unknown as {

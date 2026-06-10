@@ -1,6 +1,11 @@
 import cds from '@sap/cds';
 import { describe, it, before } from 'node:test';
 import { ensureStubDataPlane } from './dataplane-stub.js';
+import { bootConfigDir } from './helpers/cds-boot.js';
+
+// Route any generated config-dir writes to a throwaway temp dir, keeping the
+// generated Imposter config out of the repo working tree.
+bootConfigDir('adminsvc-ux-');
 
 // deploy → live only with a reachable data-plane (IMPOSTER_URL).
 before(async () => { await ensureStubDataPlane(); });

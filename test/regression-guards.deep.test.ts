@@ -209,6 +209,11 @@ test('BUG-chaos-delay-zero: delay:{exact:0} must NOT be emitted for delayMs===0'
 // ─── CDS handler-level section ─────────────────────────────────────────────
 
 import cds from '@sap/cds';
+import { bootConfigDir } from './helpers/cds-boot.js';
+
+// Route any generated config-dir writes to a throwaway temp dir, keeping the
+// generated Imposter config out of the repo working tree.
+bootConfigDir('regression-guards-');
 
 const api = cds.test(__dirname + '/..');
 const { GET, POST, expect } = api;

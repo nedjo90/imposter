@@ -7,10 +7,8 @@
  * nothing, unique-slug holds, import is self-consistent.
  */
 /* eslint-disable @typescript-eslint/no-explicit-any -- test helpers access dynamic OData payloads */
-import { mkdtempSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
-process.env.IMPOSTER_CONFIG_DIR = mkdtempSync(join(tmpdir(), 'demon-front-'));
+import { bootConfigDir } from './helpers/cds-boot.js';
+bootConfigDir('demon-front-');
 
 import cds from '@sap/cds';
 import { describe, it, before } from 'node:test';

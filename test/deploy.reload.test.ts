@@ -10,15 +10,14 @@
 import cds from '@sap/cds';
 import { describe, it, before } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, existsSync, rmSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { existsSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { ensureStubDataPlane } from './dataplane-stub.js';
 import type { DeployedConfig } from '../srv/admin-service.js';
+import { bootConfigDir } from './helpers/cds-boot.js';
 
 // Inspectable, isolated config-dir for this file.
-const CONFIG_DIR = mkdtempSync(join(tmpdir(), 'imp-reload-'));
-process.env.IMPOSTER_CONFIG_DIR = CONFIG_DIR;
+const CONFIG_DIR = bootConfigDir('imp-reload-');
 
 before(async () => { await ensureStubDataPlane(); });
 

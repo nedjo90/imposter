@@ -9,6 +9,11 @@
  */
 import cds from '@sap/cds';
 import { describe, it } from 'node:test';
+import { bootConfigDir } from './helpers/cds-boot.js';
+
+// Route any generated config-dir writes to a throwaway temp dir, keeping the
+// generated Imposter config out of the repo working tree.
+bootConfigDir('adminsvc-validation-');
 
 const api = cds.test(__dirname + '/..');
 const { POST, expect } = api;

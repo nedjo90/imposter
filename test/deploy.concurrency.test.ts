@@ -12,10 +12,8 @@
  * concurrent variant fires two deploys without awaiting the first.
  */
 /* eslint-disable @typescript-eslint/no-explicit-any -- test helpers access dynamic OData payloads */
-import { mkdtempSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
-process.env.IMPOSTER_CONFIG_DIR = mkdtempSync(join(tmpdir(), 'deploy-conc-'));
+import { bootConfigDir } from './helpers/cds-boot.js';
+bootConfigDir('deploy-conc-');
 
 import { ensureStubDataPlane } from './dataplane-stub.js';
 import cds from '@sap/cds';
