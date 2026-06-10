@@ -42,7 +42,7 @@ Légende : **[S]** < 0,5 j · **[M]** ~1-2 j · **[L]** > 2 j · 🔴 Critique �
 - [ ] 🟠 [S] Purger ~890 LOC mortes : MassLifecycle+MassResult, RuleBuilder+fragment, ImportDiagnose, MessageLog (2/3)+fragments, EmptyState+fragment, StatusMix+colonne
 - [ ] 🟠 [M] Remplacer `CodeEditor` (423 l.) par `sap.ui.codeeditor.CodeEditor` natif (4 usages)
 - [ ] ⚪ [S] Remplacer `ProtocolMixMicroChart` par colonne texte annotée / micro-chart natif
-- [ ] 🔴 [M] Refondre le câblage `wireProtocol` (controller-extension ou fragments conditionnels) ; `ConfirmApply`→`MessageBox.confirm`
+- [x] 🔴 [M] Refondre le câblage `wireProtocol` (controller-extension ou fragments conditionnels) ; `ConfirmApply`→`MessageBox.confirm` → virtuals `editorSource`/`editorLanguage` + bind direct ; hack supprimé ; 4 erreurs tsc ApiSection éliminées ; OPA 30 verts
 - [ ] 🟠 [M] Simplifier `GuidedCreate` : slug/unicité côté CAP, `await ctx.created()`, retirer les handlers fantômes
 - [ ] 🟠 [S] Décider `ServicesList` (2e List Report inatteignable) : point d'entrée ou suppression
 - [ ] ⚪ [S] `InlineCreationRows` sur service non-draft → `Inline`/`NewPage`
