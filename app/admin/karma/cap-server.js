@@ -19,6 +19,9 @@ function spawnServer(cmd, args, cwd, fnIsReady) {
         {
           CDS_TYPESCRIPT: 'true',
           IMPOSTER_EMBEDDED: 'false',
+          // This is a test server: tells @cap-js/console (cds-plugin) to skip its
+          // fixed-port websocket so the OPA log stays free of EADDRINUSE noise.
+          NODE_ENV: 'test',
           NODE_OPTIONS: `${process.env.NODE_OPTIONS ?? ''} --import tsx`.trim(),
         },
       ),

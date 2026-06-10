@@ -2,7 +2,6 @@
   "name": "poc",
   "version": "1.0.0",
   "dependencies": {
-    "@cap-js/console": "^1.0.0",
     "@cap-js/postgres": "^2.3.0",
     "@sap/cds": "^9",
     "@sap/xssec": "^4",
@@ -11,6 +10,7 @@
     "yaml": "^2.9.0"
   },
   "devDependencies": {
+    "@cap-js/console": "^1.0.0",
     "@cap-js/cds-test": "^1",
     "@cap-js/cds-typer": ">=0.1",
     "@cap-js/cds-types": "^0.16.0",
