@@ -87,7 +87,10 @@ function panes(anyControl: Control): { editor?: Control & WithValue & WithSetLan
           | undefined,
       };
     }
-    node = node.getParent() as Control | undefined;
+    // Defensive: the walk can reach a UIArea/root that has no getParent() →
+    // calling it would throw. Stop cleanly instead of crashing wireProtocol.
+    const parent = (node as { getParent?: () => Control | undefined }).getParent;
+    node = typeof parent === "function" ? parent.call(node) : undefined;
   }
   return {};
 }
@@ -118,11 +121,16 @@ function refreshSoapPreview(context: Context, wsdl: string, explorer: Control & 
  * viewer from the live WSDL→OpenAPI conversion; OData edits {edmx} (XML).
  */
 export function wireProtocol(this: Control, protocol: string): string {
-  if (!protocol || wired.has(this)) return "";
-  const { editor, explorer } = panes(this);
-  const context = this.getBindingContext() as Context | undefined;
+  // When referenced via `core:require`, the formatter's `this` can be the module
+  // namespace rather than the control (no getBindingContext) — guard so we never
+  // throw. REST needs no rewiring (the fragment binds {spec} directly); SOAP/OData
+  // rewiring only runs when `this` is a real control.
+  const self = this as (Control & { getBindingContext?: () => Context | undefined }) | undefined;
+  if (!protocol || !self || typeof self.getBindingContext !== "function" || wired.has(self)) return "";
+  const { editor, explorer } = panes(self);
+  const context = self.getBindingContext();
   if (!editor || !context) return "";
-  wired.add(this);
+  wired.add(self);
 
   const bind = (name: string, info: object): void =>
     (editor as unknown as { bindProperty(n: string, i: object): void }).bindProperty(name, info);

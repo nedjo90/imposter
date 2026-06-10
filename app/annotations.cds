@@ -114,6 +114,10 @@ annotate AdminService.Services with @(
       { $Type: 'UI.DataFieldForAnnotation', Target: '@UI.DataPoint#Coverage',   Label: 'Coverage' },   // U35/U36
       { $Type: 'UI.DataFieldForAnnotation', Target: '@UI.DataPoint#Deployable', Label: 'Deployable' }, // U37
       { Value: modifiedAt,    Label: 'Modified' },         // U02
+      // Lifecycle actions as STANDARD FE bound actions — FE wires them natively
+      // and reliably (single set, no custom handler). The duplicate set used to
+      // come from the custom MassLifecycleHandler toolbar actions in the manifest,
+      // which were removed because they did not reliably resolve the selection.
       { $Type: 'UI.DataFieldForAction', Action: 'AdminService.generateConfig', Label: 'Generate config' },
       { $Type: 'UI.DataFieldForAction', Action: 'AdminService.deploy',         Label: 'Deploy' }
     ],

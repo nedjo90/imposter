@@ -130,16 +130,25 @@ export default class CodeEditor extends Control {
   static renderer = {
     apiVersion: 2,
     render(rm: RenderManager, control: CodeEditor): void {
+      // The OUTER div must carry the height (e.g. "100%" of the Splitter area),
+      // otherwise the inner editor-area's height:100% resolves against an
+      // auto-height parent → collapses to 0 and Monaco renders invisible (only the
+      // status bar shows). Flex column lets the editor fill the space above it.
       rm.openStart("div", control);
       rm.style("width", "100%");
+      rm.style("height", control.getHeight());
+      rm.style("display", "flex");
+      rm.style("flex-direction", "column");
       rm.class("imposterCodeEditor");
       rm.openEnd();
 
-      // Editor area
+      // Editor area — flexes to fill the height left above the status bar.
       rm.openStart("div");
       rm.attr("data-role", "editor-area");
       rm.style("width", "100%");
-      rm.style("height", control.getHeight());
+      rm.style("flex", "1 1 auto");
+      rm.style("min-height", "0"); // allow the flex child to shrink → real box for Monaco
+      rm.style("position", "relative");
       rm.openEnd();
       rm.close("div");
 
@@ -302,6 +311,28 @@ export default class CodeEditor extends Control {
     this.fallback = undefined;
     this.monaco = undefined;
     this.statusBar = undefined;
+  }
+
+  /**
+   * React to value changes from the data binding. The Object Page resolves the
+   * `{spec}` (or `{wsdl}`/`{edmx}`) binding ASYNCHRONOUSLY — often AFTER the editor
+   * has mounted — so without this the editor stays stuck on its mount-time value
+   * (empty). Push the new value straight into the live Monaco/textarea instead of
+   * relying on a re-render (which would wipe + re-create the editor). Suppress
+   * invalidation; we update imperatively here.
+   */
+  setValue(value: string): this {
+    const prev = this.getProperty("value") as string;
+    this.setProperty("value", value, true);
+    if (prev === value) return this;
+    const prepared = this.prepared().value;
+    if (this.editor) {
+      if (this.editor.getValue() !== prepared) this.editor.setValue(prepared);
+    } else if (this.fallback) {
+      if (this.fallback.value !== prepared) this.fallback.value = prepared;
+    }
+    this.updateStatusBar();
+    return this;
   }
 
   /** Switch the editor's syntax highlighting live (U22: contentType → language). */

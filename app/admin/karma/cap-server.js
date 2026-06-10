@@ -10,7 +10,18 @@ function spawnServer(cmd, args, cwd, fnIsReady) {
   return new Promise((resolve, reject) => {
     const proc = spawn(cmd, args, {
       cwd,
-      env: Object.assign({ PORT: 0, CDS_PLUGIN_UI5_LAZY_LOADING: 'true' }, process.env),
+      // Force-append (after process.env so these win): the TS custom server
+      // (srv/server.ts) needs the tsx loader, and the embedded Imposter engine
+      // must stay OFF in tests (no JVM spawn).
+      env: Object.assign(
+        { PORT: 0, CDS_PLUGIN_UI5_LAZY_LOADING: 'true' },
+        process.env,
+        {
+          CDS_TYPESCRIPT: 'true',
+          IMPOSTER_EMBEDDED: 'false',
+          NODE_OPTIONS: `${process.env.NODE_OPTIONS ?? ''} --import tsx`.trim(),
+        },
+      ),
       stdio: ['ignore', 'pipe', 'inherit'],
     });
     const checkReady = (data) => {
