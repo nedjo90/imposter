@@ -375,25 +375,42 @@ export default class AdminService extends cds.ApplicationService {
     const service = (await SELECT.one.from(Services, ID)) as ServiceRow | null;
     if (!service) return req.reject(404, `Service ${ID} not found`);
 
+    // 0. Concurrency guard: a deploy already in flight for this service has the
+    //    status pinned to `deploying`. A second, overlapping deploy would race
+    //    on the config-dir / status, so reject it cleanly (409) rather than
+    //    racing. Sequential re-deploys (status live|error|draft) still proceed;
+    //    a `deploying` orphan from a crash is handled by reconcileDeployed at boot.
+    if (service.status === 'deploying') {
+      return req.reject(409, `Service ${ID} is already deploying — wait for it to finish`);
+    }
+
     // 1. In-progress: persist before doing the work, so a concurrent read (or a
     //    crash mid-deploy) sees `deploying`, never a premature `live`.
     await UPDATE.entity(Services, ID).with({ status: 'deploying' });
 
-    const endpoints = await this.readEndpoints(ID);
-    const slug = serviceSlug(service.name);
-    const { config, files } = buildServiceConfig(slug, service, endpoints);
-    await writeServiceConfig(CONFIG_ROOT, { slug, config, files });
+    try {
+      const endpoints = await this.readEndpoints(ID);
+      const slug = serviceSlug(service.name);
+      const { config, files } = buildServiceConfig(slug, service, endpoints);
+      await writeServiceConfig(CONFIG_ROOT, { slug, config, files });
 
-    // 1b. If we own an embedded engine, restart it so it loads the new config
-    //     (Imposter has no hot-reload). A separate/external data-plane is the
-    //     operator's responsibility.
-    await getEngine()?.reload();
+      // 1b. If we own an embedded engine, restart it so it loads the new config
+      //     (Imposter has no hot-reload). A separate/external data-plane is the
+      //     operator's responsibility.
+      await getEngine()?.reload();
 
-    // 2. Verify the data-plane really serves the mock before claiming `live`,
-    //    then persist live|error (logic shared with the boot-time reconcile path).
-    const verdict = await this.verifyAndMark(ID, slug, config, service.basePath);
-    if (!verdict.ok) {
-      req.info(`Config written, but the mock is not live: ${verdict.reason}`);
+      // 2. Verify the data-plane really serves the mock before claiming `live`,
+      //    then persist live|error (logic shared with the boot-time reconcile path).
+      const verdict = await this.verifyAndMark(ID, slug, config, service.basePath);
+      if (!verdict.ok) {
+        req.info(`Config written, but the mock is not live: ${verdict.reason}`);
+      }
+    } catch (err) {
+      // A failure mid-deploy must not leave the service wedged in `deploying`
+      // (which would block every future deploy via the guard above). Mark it
+      // `error` so the operator can retry; reconcileDeployed also recovers it.
+      await UPDATE.entity(Services, ID).with({ status: 'error' });
+      throw err;
     }
 
     const out = (await SELECT.one.from(Services, ID)) as ServiceRow;
