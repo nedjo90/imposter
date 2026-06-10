@@ -38,6 +38,19 @@ export interface BuildSoapOptions {
 const NS_SOAP_11 = 'http://schemas.xmlsoap.org/soap/envelope/';
 const NS_SOAP_12 = 'http://www.w3.org/2003/05/soap-envelope';
 
+/** Make a WSDL operation name safe to embed in a response-file path. The SOAP
+ * matcher still uses the raw `op.name`; only the on-disk file name is slugified.
+ * Underscores/hyphens/dots are legitimate in operation names and preserved; only
+ * path-dangerous sequences (separators, `..`) are neutralised, so a hostile
+ * `<operation name="../../etc">` cannot escape the config dir. */
+function fileSlug(value: string): string {
+  const safe = value
+    .replace(/[^a-zA-Z0-9._-]/g, '_') // drop separators, spaces, control chars
+    .replace(/\.\.+/g, '_') // collapse any "../"-style traversal
+    .replace(/^\.+/, ''); // no leading dots
+  return safe || 'op';
+}
+
 function buildEnvelope(operation: string, soapVersion: '1.1' | '1.2'): string {
   const ns = soapVersion === '1.2' ? NS_SOAP_12 : NS_SOAP_11;
   return [
@@ -76,7 +89,7 @@ export function buildSoapConfig(
   files.push({ path: wsdlFileName, content: wsdl });
 
   for (const op of info.operations) {
-    const responseFile = `responses/${op.name}-response.xml`;
+    const responseFile = `responses/${fileSlug(op.name)}-response.xml`;
     resources.push({ operation: op.name, response: { file: responseFile } });
     files.push({ path: responseFile, content: buildEnvelope(op.name, info.soapVersion) });
   }

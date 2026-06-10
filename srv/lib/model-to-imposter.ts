@@ -49,7 +49,10 @@ export function buildConfigFromModel(
   for (const endpoint of endpoints) {
     const method = (endpoint.method ?? 'GET').toUpperCase();
     const resp = endpoint.responses?.[0];
-    const statusCode = resp?.statusCode ?? 200;
+    const rawStatus = resp?.statusCode ?? 200;
+    // Guard against a NaN/non-finite persisted code leaking into the file name
+    // (`…-NaN.json`) and the emitted config.
+    const statusCode = Number.isFinite(rawStatus) ? rawStatus : 200;
     const contentType = resp?.contentType ?? 'application/json';
     const opId = endpoint.operationId ?? `${method.toLowerCase()}-${fileSlug(endpoint.path)}`;
     const fileName = `responses/${fileSlug(opId)}-${statusCode}.${extOf(contentType)}`;

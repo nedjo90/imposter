@@ -32,6 +32,18 @@ function extOf(contentType: string): string {
   return 'txt';
 }
 
+/** Make an operationId safe to embed in a response-file path. A *derived* id is
+ * already alphanumeric, but a spec-*declared* `operationId` is attacker-controlled
+ * (e.g. `"../../etc"`) and otherwise flows raw into `responses/<id>-<code>.<ext>`.
+ * Underscores/hyphens/dots are kept; only separators and `..` are neutralised. */
+function fileSlug(value: string): string {
+  const safe = value
+    .replace(/[^a-zA-Z0-9._-]/g, '_')
+    .replace(/\.\.+/g, '_')
+    .replace(/^\.+/, '');
+  return safe || 'op';
+}
+
 /** Build a stable operationId when the spec does not provide one. */
 function deriveOperationId(method: string, path: string): string {
   const slug = path
@@ -64,22 +76,43 @@ function pickContentType(content: Record<string, unknown> | undefined): string |
   return json ?? types[0];
 }
 
-/** Deterministically synthesise an example value from a schema. */
-function exampleFromSchema(schema: SchemaObject | undefined): unknown {
+/** Hard ceiling on schema recursion depth — guards against deeply nested
+ * (adversarial) schemas blowing the stack. JSON examples deeper than this are
+ * not meaningfully useful for a mock anyway. */
+const MAX_SCHEMA_DEPTH = 64;
+
+/** Deterministically synthesise an example value from a schema.
+ *
+ * Hardened against two adversarial inputs that are not representable as a finite
+ * JSON value anyway: self-referential schemas (cycle via `seen`, path-scoped so
+ * legitimate DAG reuse still expands) and pathologically deep nesting (depth cap).
+ */
+function exampleFromSchema(
+  schema: SchemaObject | undefined,
+  depth = 0,
+  seen: Set<SchemaObject> = new Set(),
+): unknown {
   if (!schema) return null;
   if (schema.example !== undefined) return schema.example;
   if (schema.enum && schema.enum.length > 0) return schema.enum[0];
+  if (depth >= MAX_SCHEMA_DEPTH || seen.has(schema)) return null;
 
   switch (schema.type) {
     case 'object': {
       const out: Record<string, unknown> = {};
+      seen.add(schema);
       for (const [key, prop] of Object.entries(schema.properties ?? {})) {
-        out[key] = exampleFromSchema(prop);
+        out[key] = exampleFromSchema(prop, depth + 1, seen);
       }
+      seen.delete(schema);
       return out;
     }
-    case 'array':
-      return [exampleFromSchema(schema.items)];
+    case 'array': {
+      seen.add(schema);
+      const item = exampleFromSchema(schema.items, depth + 1, seen);
+      seen.delete(schema);
+      return [item];
+    }
     case 'string':
       return schema.format === 'date-time' ? '1970-01-01T00:00:00Z' : 'string';
     case 'integer':
@@ -119,6 +152,7 @@ function buildOperation(
   path: string,
   op: Operation,
   defaultProduces: string[],
+  usedIds: Set<string>,
 ): { endpoint: NormalizedEndpoint; resource: ImposterResource; file: ResponseFile } | { skip: SkippedOperation } {
   const responses = op.responses ?? {};
   const status = pickStatus(responses);
@@ -127,7 +161,10 @@ function buildOperation(
   }
 
   const response = responses[status];
-  const statusCode = status === 'default' ? 200 : Number(status);
+  // `default` → 200; a non-numeric key (e.g. the OpenAPI range '2XX') yields NaN —
+  // fall back to 200 rather than emit `statusCode: NaN` into the config.
+  const parsedStatus = status === 'default' ? 200 : Number(status);
+  const statusCode = Number.isFinite(parsedStatus) ? parsedStatus : 200;
 
   let contentType: string;
   let body: string;
@@ -145,7 +182,16 @@ function buildOperation(
     body = '';
   }
 
-  const operationId = op.operationId ?? deriveOperationId(method, path);
+  // De-duplicate: two distinct paths can derive (or declare) the same operationId
+  // (e.g. `/users/{id}` and `/users-id`). Without this they'd map to the SAME
+  // response file and silently overwrite each other. Suffix collisions -2, -3, …
+  let operationId = fileSlug(op.operationId ?? deriveOperationId(method, path));
+  if (usedIds.has(operationId)) {
+    let n = 2;
+    while (usedIds.has(`${operationId}-${n}`)) n += 1;
+    operationId = `${operationId}-${n}`;
+  }
+  usedIds.add(operationId);
   const summary = op.summary ?? '';
   const fileName = `responses/${operationId}-${statusCode}.${extOf(contentType)}`;
 
@@ -182,13 +228,14 @@ export function openapiToImposter(spec: OpenApiSpec, opts: TransformOptions): Tr
   const skipped: SkippedOperation[] = [];
   let total = 0;
   const defaultProduces = spec.produces ?? ['application/json'];
+  const usedIds = new Set<string>();
 
   for (const [path, item] of Object.entries(spec.paths ?? {})) {
     for (const verb of VERBS) {
       const op = item[verb];
       if (!op) continue;
       total += 1;
-      const built = buildOperation(verb, path, op, defaultProduces);
+      const built = buildOperation(verb, path, op, defaultProduces, usedIds);
       if ('skip' in built) {
         skipped.push(built.skip);
         continue;
