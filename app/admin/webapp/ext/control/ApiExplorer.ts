@@ -86,6 +86,16 @@ const HORIZON_STYLE = `
 `;
 
 function buildDocument(spec: string): string {
+  // Serialise the spec for safe inlining inside a <script> block. JSON.stringify
+  // alone does NOT neutralise a literal "</script>" inside the spec, which would
+  // terminate the inline script and allow arbitrary HTML/JS to execute in the
+  // (same-origin) iframe. Escaping "<" as the JS unicode escape "<" keeps
+  // the value a valid JS string literal while making "</script>" impossible to
+  // form. We also escape ">" and "&" defensively.
+  const safeSpec = JSON.stringify(spec)
+    .replace(/</g, "\\u003c")
+    .replace(/>/g, "\\u003e")
+    .replace(/&/g, "\\u0026");
   return `<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -100,7 +110,7 @@ function buildDocument(spec: string): string {
   <script src="${SWAGGER_JS}"></script>
   <script>
     (function () {
-      var raw = ${JSON.stringify(spec)};
+      var raw = ${safeSpec};
       var doc;
       try {
         doc = JSON.parse(raw);
@@ -239,6 +249,12 @@ export default class ApiExplorer extends Control {
 
     // ── iframe ──────────────────────────────────────────────────────────────
     const iframe = document.createElement("iframe");
+    // Sandbox the iframe: allow scripts (Swagger UI needs them) but NOT
+    // allow-same-origin, so even if hostile markup were to execute inside the
+    // srcdoc it is treated as an opaque origin and cannot reach the parent
+    // page's DOM, cookies, or storage. allow-scripts alone is sufficient for
+    // Swagger UI to render.
+    iframe.sandbox.add("allow-scripts");
     iframe.style.width = "100%";
     iframe.style.height = "100%";
     iframe.style.border = "0";
