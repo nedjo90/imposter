@@ -40,7 +40,7 @@ Légende : **[S]** < 0,5 j · **[M]** ~1-2 j · **[L]** > 2 j · 🔴 Critique �
 ## Vague 3 — Ménage du frontend
 
 - [x] 🟠 [S] Purger ~890 LOC mortes : MassLifecycle+MassResult, RuleBuilder+fragment, ImportDiagnose, MessageLog orphelins, StatusMix+colonne (**−1136 LOC** ; EmptyState **gardé** car utilisé par ApiExplorer ; ResponseMatchEditor **gardé** car matching réel depuis 2.1)
-- [ ] 🟠 [M] Remplacer `CodeEditor` (423 l.) par `sap.ui.codeeditor.CodeEditor` natif (4 usages)
+- [x] 🟠 [M] Remplacer `CodeEditor` (423 l.) par `sap.ui.codeeditor.CodeEditor` natif (4 usages) → Monaco CDN supprimé (−527 LOC) ; `language`→`type` ; harnais unit restauré (ApiExplorer/EmptyState)
 - [x] ⚪ [S] Remplacer `ProtocolMixMicroChart` par colonne texte annotée / micro-chart natif → colonne texte « 3 REST · 1 SOAP · 1 OData »
 - [x] 🔴 [M] Refondre le câblage `wireProtocol` (controller-extension ou fragments conditionnels) ; `ConfirmApply`→`MessageBox.confirm` → virtuals `editorSource`/`editorLanguage` + bind direct ; hack supprimé ; 4 erreurs tsc ApiSection éliminées ; OPA 30 verts
 - [ ] 🟠 [M] Simplifier `GuidedCreate` : slug/unicité côté CAP, `await ctx.created()`, retirer les handlers fantômes
