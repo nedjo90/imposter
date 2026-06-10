@@ -1,10 +1,14 @@
 import cds from '@sap/cds';
-import { describe, it } from 'node:test';
+import { describe, it, before } from 'node:test';
 import { bootConfigDir } from './helpers/cds-boot.js';
+import { ensureStubDataPlane } from './dataplane-stub.js';
 
 // Route any generated config-dir writes to a throwaway temp dir, keeping the
 // generated Imposter config out of the repo working tree.
 bootConfigDir('adminsvc-deep-');
+
+// restoreConfig redeploys and only reaches `live` with a reachable data-plane.
+before(async () => { await ensureStubDataPlane(); });
 
 const api = cds.test(__dirname + '/..');
 const { GET, POST, expect } = api;
@@ -102,5 +106,87 @@ describe('AdminService — deep integration battery', () => {
       blocked = true;
     }
     expect(blocked).to.equal(true);
+  });
+
+  // ─── Piece 07 §3 — ConfigVersions download / restore / diff ─────────────────
+
+  /** Generate a service with one endpoint/response and N config revisions. */
+  async function seedRevisions(name: string): Promise<{ svcId: string; epId: string }> {
+    const project = (await POST('/admin/Projects', { name })).data as Row;
+    const svc = (await POST('/admin/Services', { name, protocol: 'rest', project_ID: project.ID })).data as Row;
+    const ep = (await POST('/admin/Endpoints', { path: '/v', method: 'GET', operationId: 'getV', service_ID: svc.ID })).data as Row;
+    return { svcId: svc.ID, epId: ep.ID };
+  }
+
+  it('downloadConfig returns the stored YAML of the requested revision', async () => {
+    const { svcId, epId } = await seedRevisions('DownloadMe');
+    // r1: one response body.
+    await POST('/admin/Responses', { statusCode: 200, body: '{"v":1}', endpoint_ID: epId });
+    await POST(`/admin/Services(${svcId})/AdminService.generateConfig`, {});
+    // r2: add a second endpoint so the YAML differs.
+    await POST('/admin/Endpoints', { path: '/w', method: 'GET', operationId: 'getW', service_ID: svcId });
+    await POST(`/admin/Services(${svcId})/AdminService.generateConfig`, {});
+
+    const r1 = (await POST(`/admin/Services(${svcId})/AdminService.downloadConfig`, { revision: 1 })).data as { value: string };
+    const r2 = (await POST(`/admin/Services(${svcId})/AdminService.downloadConfig`, { revision: 2 })).data as { value: string };
+    expect(r1.value).to.include('plugin: rest');
+    // r1 saw only /v; r2 saw /v and /w.
+    expect(r1.value).to.include('/v');
+    expect(r1.value).to.not.include('/w');
+    expect(r2.value).to.include('/v');
+    expect(r2.value).to.include('/w');
+    expect(r1.value).to.not.equal(r2.value);
+  });
+
+  it('downloadConfig 404s on a missing revision', async () => {
+    const { svcId, epId } = await seedRevisions('DownloadMiss');
+    await POST('/admin/Responses', { statusCode: 200, body: '{}', endpoint_ID: epId });
+    await POST(`/admin/Services(${svcId})/AdminService.generateConfig`, {});
+    let blocked = false;
+    try {
+      await POST(`/admin/Services(${svcId})/AdminService.downloadConfig`, { revision: 99 });
+    } catch {
+      blocked = true;
+    }
+    expect(blocked).to.equal(true);
+  });
+
+  it('restoreConfig re-materialises a past revision, redeploys and appends a new revision', async () => {
+    const { svcId, epId } = await seedRevisions('RestoreMe');
+    await POST('/admin/Responses', { statusCode: 200, body: '{"v":1}', endpoint_ID: epId });
+    await POST(`/admin/Services(${svcId})/AdminService.generateConfig`, {}); // r1 (only /v)
+    const r1 = (await POST(`/admin/Services(${svcId})/AdminService.downloadConfig`, { revision: 1 })).data as { value: string };
+
+    // Mutate the model and snapshot r2, so r1 and the current model differ.
+    await POST('/admin/Endpoints', { path: '/w', method: 'GET', operationId: 'getW', service_ID: svcId });
+    await POST(`/admin/Services(${svcId})/AdminService.generateConfig`, {}); // r2 (/v + /w)
+
+    // Restore r1: should redeploy and append r3 recording "restored from r1".
+    const restored = (await POST(`/admin/Services(${svcId})/AdminService.restoreConfig`, { revision: 1 })).data as { status: string };
+    expect(restored.status).to.equal('live');
+
+    const versions = (await GET(`/admin/ConfigVersions?$filter=service_ID eq ${svcId}&$select=revision,note,configYaml&$orderby=revision desc`)).data;
+    expect(versions.value).to.have.lengthOf(3);
+    expect(versions.value[0].revision).to.equal(3);
+    expect(versions.value[0].note).to.equal('restored from r1');
+    // The new revision's content equals the restored revision's content (r1).
+    expect(versions.value[0].configYaml).to.equal(r1.value);
+  });
+
+  it('diffConfig shows changed lines between two revisions and is empty for identical content', async () => {
+    const { svcId, epId } = await seedRevisions('DiffMe');
+    await POST('/admin/Responses', { statusCode: 200, body: '{}', endpoint_ID: epId });
+    await POST(`/admin/Services(${svcId})/AdminService.generateConfig`, {}); // r1
+    await POST('/admin/Endpoints', { path: '/w', method: 'GET', operationId: 'getW', service_ID: svcId });
+    await POST(`/admin/Services(${svcId})/AdminService.generateConfig`, {}); // r2
+
+    const diff = (await POST(`/admin/Services(${svcId})/AdminService.diffConfig`, { revisionA: 1, revisionB: 2 })).data as { value: string };
+    expect(diff.value).to.be.a('string').and.not.equal('');
+    // The added endpoint surfaces as an added (`+`) line mentioning /w.
+    expect(diff.value).to.match(/\n\+ .*\/w|^\+ .*\/w/m);
+
+    // Diffing a revision against itself is empty.
+    const same = (await POST(`/admin/Services(${svcId})/AdminService.diffConfig`, { revisionA: 2, revisionB: 2 })).data as { value: string };
+    expect(same.value).to.equal('');
   });
 });

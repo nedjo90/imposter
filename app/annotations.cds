@@ -328,7 +328,13 @@ annotate AdminService.ConfigVersions with @(
 annotate AdminService.Services with @(
   UI.Identification: [
     { $Type: 'UI.DataFieldForAction', Action: 'AdminService.generateConfig', Label: 'Generate config' },
-    { $Type: 'UI.DataFieldForAction', Action: 'AdminService.deploy',         Label: 'Deploy' }
+    { $Type: 'UI.DataFieldForAction', Action: 'AdminService.deploy',         Label: 'Deploy' },
+    // Piece 07 §3 — act on the config history (revision passed via the action's
+    // parameter dialog). Download a revision's YAML, restore a past revision
+    // (redeploys + records a new revision), diff two revisions.
+    { $Type: 'UI.DataFieldForAction', Action: 'AdminService.downloadConfig', Label: 'Download config…' },
+    { $Type: 'UI.DataFieldForAction', Action: 'AdminService.restoreConfig',  Label: 'Restore revision…' },
+    { $Type: 'UI.DataFieldForAction', Action: 'AdminService.diffConfig',     Label: 'Diff revisions…' }
   ]
 );
 
@@ -352,5 +358,10 @@ annotate AdminService.Services with actions {
   generateConfig @(
     Core.OperationAvailable : deployable,  // U20
     Common.SideEffects #onGen : { TargetProperties : [ '_it/status', '_it/statusCriticality', '_it/currentRevision' ] }
+  );
+  // Piece 07 §3 — restore re-applies a past revision, redeploys and appends a new
+  // revision, so refresh status + currentRevision (and re-read the versions list).
+  restoreConfig @(
+    Common.SideEffects #onRestore : { TargetProperties : [ '_it/status', '_it/statusCriticality', '_it/currentRevision' ], TargetEntities : [ '_it/versions' ] }
   );
 };

@@ -27,6 +27,12 @@ service AdminService @(path: '/admin', requires: 'authenticated-user') {
     action applySpec(spec : LargeString) returns Services;
     /** Re-apply an edited WSDL: persist it and re-derive endpoints from operations. */
     action applyWsdl(wsdl : LargeString) returns Services;
+    /** Download the stored Imposter YAML of a past config revision (read-only; no side effects). */
+    action downloadConfig(revision : Integer) returns LargeString;
+    /** Restore a past config revision: re-materialise its YAML + redeploy, recording a new revision. */
+    action restoreConfig(revision : Integer) returns Services;
+    /** Textual line diff between two stored config revisions (read-only; no side effects). */
+    action diffConfig(revisionA : Integer, revisionB : Integer) returns LargeString;
   };
 
   entity Endpoints      as projection on db.Endpoints;

@@ -59,6 +59,30 @@ export async function writeServiceConfig(
   return dir;
 }
 
+/**
+ * Restore path: write a service's config from a PRE-RENDERED YAML string (a
+ * stored `ConfigVersions.configYaml` snapshot) rather than re-serialising a
+ * config object. The accompanying `files` (response bodies referenced by the
+ * snapshot's `file:` keys, regenerated from the current model) are written
+ * alongside so the restored config has no dangling file references. Same
+ * `<rootDir>/<slug>/<slug>-config.yaml` layout and atomic-write guarantees as
+ * `writeServiceConfig`.
+ */
+export async function writeServiceConfigYaml(
+  rootDir: string,
+  slug: string,
+  yaml: string,
+  files: ResponseFile[] = [],
+): Promise<string> {
+  const dir = resolveWithin(rootDir, slug);
+  await mkdir(dir, { recursive: true });
+  await atomicWrite(resolveWithin(dir, `${slug}-config.yaml`), yaml);
+  for (const file of files) {
+    await atomicWrite(resolveWithin(dir, file.path), file.content);
+  }
+  return dir;
+}
+
 /** Remove one service's config dir (e.g. on delete). */
 export async function removeServiceConfig(rootDir: string, slug: string): Promise<void> {
   await rm(join(rootDir, slug), { recursive: true, force: true });

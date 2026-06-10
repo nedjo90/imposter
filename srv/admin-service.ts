@@ -5,7 +5,8 @@ import { buildConfigFromModel } from './lib/model-to-imposter.js';
 import type { EndpointRow } from './lib/model-to-imposter.js';
 import { toImposterYaml, loadSpec } from './lib/imposter-yaml.js';
 import { openapiToImposter } from './lib/openapi-to-imposter.js';
-import { writeServiceConfig, regenerateConfigDir, type ServiceConfigInput } from './lib/config-writer.js';
+import { writeServiceConfig, writeServiceConfigYaml, regenerateConfigDir, type ServiceConfigInput } from './lib/config-writer.js';
+import { lineDiff } from './lib/line-diff.js';
 import { verifyDataPlane, verifyOdataRoute } from './lib/deploy-verify.js';
 import { getEngine } from './lib/engine-controller.js';
 import { importEdmx as edmxToCsn, entitiesOf } from './lib/edmx.js';
@@ -175,6 +176,12 @@ export default class AdminService extends cds.ApplicationService {
     this.on('deploy', Services, (req) => this.onDeploy(req));
     this.on('applySpec', Services, (req) => this.onApplySpec(req));
     this.on('applyWsdl', Services, (req) => this.onApplyWsdl(req));
+    // Piece 07 §3 — ConfigVersions are no longer write-only: read back a stored
+    // revision (download), compare two revisions (diff), and re-apply a past one
+    // (restore + redeploy, recording a new revision).
+    this.on('downloadConfig', Services, (req) => this.onDownloadConfig(req));
+    this.on('restoreConfig', Services, (req) => this.onRestoreConfig(req));
+    this.on('diffConfig', Services, (req) => this.onDiffConfig(req));
     this.on('fork', Projects, (req) => this.onFork(req));
     this.on('importOpenApi', (req) => this.onImportOpenApi(req));
     this.on('importEdmx', (req) => this.onImportEdmx(req));
@@ -422,6 +429,126 @@ export default class AdminService extends cds.ApplicationService {
       configYaml: yaml,
       note: `generated (${endpoints.length} endpoints)`,
     });
+
+    const out = (await SELECT.one.from(Services, ID)) as ServiceRow;
+    if (out) out.statusCriticality = statusCriticalityOf(out.status);
+    return out;
+  }
+
+  /** Highest existing revision for a service (0 if none yet). */
+  private async maxRevision(serviceID: string): Promise<number> {
+    const { ConfigVersions } = this.entities;
+    const last = (await SELECT.one
+      .from(ConfigVersions)
+      .where({ service_ID: serviceID })
+      .orderBy('revision desc')
+      .columns('revision')) as { revision?: number } | null;
+    return last?.revision ?? 0;
+  }
+
+  /** Load one revision's stored snapshot for a service, or null if it doesn't exist. */
+  private async loadVersion(
+    serviceID: string,
+    revision: number,
+  ): Promise<{ revision: number; configYaml?: string | null } | null> {
+    const { ConfigVersions } = this.entities;
+    return (await SELECT.one
+      .from(ConfigVersions)
+      .where({ service_ID: serviceID, revision })
+      .columns('revision', 'configYaml')) as { revision: number; configYaml?: string | null } | null;
+  }
+
+  // ─── Piece 07 §3: ConfigVersions — download / restore / diff ─────────────────
+
+  /**
+   * Download: return the stored Imposter YAML for a given revision so the UI can
+   * offer it as a file download. Pure read — ConfigVersions stay write-restricted.
+   */
+  private async onDownloadConfig(req: cds.Request): Promise<string | undefined> {
+    const ID = keyOf(req);
+    const { revision } = req.data as { revision?: number };
+    if (revision == null) return req.reject(400, '"revision" is required');
+    const version = await this.loadVersion(ID, Number(revision));
+    if (!version) return req.reject(404, `Service ${ID} has no config revision ${revision}`);
+    return version.configYaml ?? '';
+  }
+
+  /**
+   * Diff: return a textual line diff between two stored revisions of a service.
+   * Self-contained line diff (no dependency); identical content yields an empty
+   * string. Pure read.
+   */
+  private async onDiffConfig(req: cds.Request): Promise<string | undefined> {
+    const ID = keyOf(req);
+    const { revisionA, revisionB } = req.data as { revisionA?: number; revisionB?: number };
+    if (revisionA == null || revisionB == null) {
+      return req.reject(400, 'Both "revisionA" and "revisionB" are required');
+    }
+    const a = await this.loadVersion(ID, Number(revisionA));
+    if (!a) return req.reject(404, `Service ${ID} has no config revision ${revisionA}`);
+    const b = await this.loadVersion(ID, Number(revisionB));
+    if (!b) return req.reject(404, `Service ${ID} has no config revision ${revisionB}`);
+    return lineDiff(a.configYaml ?? '', b.configYaml ?? '');
+  }
+
+  /**
+   * Restore: re-apply a past revision's snapshot as the active config and
+   * redeploy, then record the restored content as a NEW revision (note
+   * "restored from rN") so history stays append-only and auditable.
+   *
+   * The stored snapshot is written verbatim to the config-dir (via
+   * writeServiceConfigYaml); the response-body files referenced by the snapshot
+   * are regenerated from the current model so no `file:` reference dangles. The
+   * redeploy reuses the deploy concurrency guard + reconcile logic (deploying →
+   * verify → live|error) so a failed reload never wedges the service in
+   * `deploying`.
+   */
+  private async onRestoreConfig(req: cds.Request): Promise<ServiceRow | undefined> {
+    const { Services, ConfigVersions } = this.entities;
+    const ID = keyOf(req);
+    const { revision } = req.data as { revision?: number };
+    if (revision == null) return req.reject(400, '"revision" is required');
+
+    const service = (await SELECT.one.from(Services, ID)) as ServiceRow | null;
+    if (!service) return req.reject(404, `Service ${ID} not found`);
+
+    const version = await this.loadVersion(ID, Number(revision));
+    if (!version) return req.reject(404, `Service ${ID} has no config revision ${revision}`);
+    const yaml = version.configYaml ?? '';
+
+    // Concurrency guard, identical to deploy(): never race a config-dir write.
+    if (service.status === 'deploying') {
+      return req.reject(409, `Service ${ID} is already deploying — wait for it to finish`);
+    }
+
+    // Append the restored content as a new revision FIRST so history records the
+    // restore even if the redeploy fails (append-only, auditable).
+    const newRevision = (await this.maxRevision(ID)) + 1;
+    await INSERT.into(ConfigVersions).entries({
+      service_ID: ID,
+      revision: newRevision,
+      configYaml: yaml,
+      note: `restored from r${revision}`,
+    });
+
+    await UPDATE.entity(Services, ID).with({ status: 'deploying' });
+    try {
+      const slug = serviceSlug(service.name);
+      // Regenerate the current model's response files so the snapshot's `file:`
+      // references resolve, then write the stored YAML verbatim as the config.
+      const endpoints = await this.readEndpoints(ID);
+      const { config, files } = buildServiceConfig(slug, service, endpoints);
+      await writeServiceConfigYaml(CONFIG_ROOT, slug, yaml, files);
+      await getEngine()?.reload();
+      // Verify against the restored config's probe target (parsed back from YAML
+      // so we probe exactly what was restored, not the current model's config).
+      const restored = (loadSpec(yaml) as unknown as BuiltConfig) ?? config;
+      const verdict = await this.verifyAndMark(ID, slug, restored, service.basePath);
+      if (!verdict.ok) req.info(`Restored config written, but the mock is not live: ${verdict.reason}`);
+    } catch (err) {
+      await UPDATE.entity(Services, ID).with({ status: 'error' });
+      throw err;
+    }
 
     const out = (await SELECT.one.from(Services, ID)) as ServiceRow;
     if (out) out.statusCriticality = statusCriticalityOf(out.status);
