@@ -99,10 +99,12 @@ un `live` **honnête**. Tests : `test/odata-mount.test.ts`.
 - **Back** : `npm test` → **729 verts** (profil `test`, SQLite `:memory:`). Validé **dans Docker**
   via `buildah build --target test-back` (gate de l'image).
 - **Moteur (live)** : `npm run test:engine` (Imposter réel ; **échec dur** si jar/JRE absent — plus de skip silencieux).
-- **Front (QUnit + OPA5)** : `npm run test:opa --prefix app/admin` (karma + puppeteer Chromium).
-  Cible Docker `test-front`. ⚠️ **En cours** : Chrome démarre (fix `--no-sandbox` ajouté à
-  `karma.conf.js`, gardé par `CHROME_NO_SANDBOX`), mais reste à régler **la transpilation TS des
-  custom controls sous karma** (`CodeEditor.js` introuvable) et un **timeout OPA**. Voir §8.
+- **Front (QUnit + OPA5)** : `npm run test:opa --prefix app/admin` → **29 verts** (22 QUnit + 7 OPA5),
+  headless, EXIT 0. **Réparé** : `pretest:opa` transpile `webapp/**/*.ts → .js` avant karma
+  (karma-ui5 en mode CDN-`url` sert `webapp/` statiquement sans la middleware de transpile → le
+  navigateur 404ait sur `CodeEditor.js`). Cf. `app/admin/karma/README.md`. Sur un hôte headless sans
+  libs système, fournir Chromium via `CHROME_LIB_PATH` (+ `FONTCONFIG_FILE`) ; en Docker/CI le
+  `chromium` système + `fonts-liberation` sont installés (cible `test-front`).
 - Gates qualité (doivent rester EXIT 0) : `npx tsc --noEmit` · `npx cds compile srv` ·
   `npx cds lint .` · `(cd app/admin && npx tsc --noEmit)`.
 - **Corpus de specs `test/sample`** (~1,1 Go, ~10 000 fixtures OpenAPI/EDMX/WSDL) : **hors du
@@ -115,7 +117,7 @@ un `live` **honnête**. Tests : `test/odata-mount.test.ts`.
 
 | # | Sujet | Détail |
 |---|---|---|
-| 1 | **OPA dans Docker** | TS custom controls non transpilés sous karma dans le conteneur + timeout OPA. Sandbox Chrome réglé. À finir. |
+| 1 | ~~OPA~~ **réglé** | OPA/QUnit verts (29) via `pretest:opa` transpile. _Reste mineur_ : seed `orders-odata` sans CSN → warning au boot (`mountOdataServices`) ; nettoyer le seed ou re-importer l'EDMX. |
 | 2 | **Binding Postgres** | Créer la service-key + `cds bind` (local) ; bind du service `postgresql` à l'app (CF). Valider `cds deploy --profile production` sur le vrai Postgres. |
 | 3 | **Retrait du deploy legacy** | Supprimer `deploy/controlplane*`, `deploy/imposter`, le profil `[cf-poc]` et le chemin `DEPLOY_IN_MEMORY` une fois l'image Docker validée. |
 | 4 | **Slugs de services non uniques** | `serviceSlug` dérive du nom (non unique) → collision possible ; désambiguïsée au boot mais à corriger à la source (slug unique par service). |
