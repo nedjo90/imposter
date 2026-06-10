@@ -58,3 +58,12 @@ CHROME_NO_SANDBOX=1 CHROME_LIB_PATH=$HOME/.cache/chrome-deps/usr/lib/x86_64-linu
 
 `CHROME_NO_SANDBOX=1` is needed when Chrome runs as root in a container
 (selects the `--no-sandbox` launcher in `karma.conf.js`).
+
+## Clean log
+
+`test:opa` runs karma with `NODE_OPTIONS=--disable-warning=DEP0060` to mute the one
+third-party `util._extend` deprecation emitted by the unmaintained `http-proxy`
+lib (used by `cap-server.js`) — it's a single, targeted Node warning code, not a
+blanket `--no-deprecation`. The OPA cap-server also runs with `NODE_ENV=test` so
+`@cap-js/console` doesn't open its fixed-port websocket. Result: the run prints
+only test progress + `TOTAL: 29 SUCCESS`.

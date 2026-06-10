@@ -29,6 +29,6 @@
     "build": "ui5 build preload --clean-dest",
     "start": "ui5 serve",
     "pretest:opa": "node karma/transpile-ts.cjs",
-    "test:opa": "karma start karma.conf.js"
+    "test:opa": "NODE_OPTIONS=--disable-warning=DEP0060 karma start karma.conf.js"
   }
 }
