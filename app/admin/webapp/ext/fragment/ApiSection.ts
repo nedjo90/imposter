@@ -114,7 +114,7 @@ function applySource(context: Context, value: string, protocol: string): void {
   );
   action.setParameter(isSoap ? "wsdl" : "spec", value);
   void action
-    .execute()
+    .invoke()
     .then(() => context.refresh())
     .then(() => MessageToast.show(isSoap ? "WSDL applied — endpoints re-derived" : "OpenAPI applied — endpoints re-derived"))
     .catch((err: unknown) => MessageToast.show(`Apply failed: ${(err as Error).message}`));

@@ -33,7 +33,7 @@ async function importOne(api: ExtensionAPI, name: string, content: string): Prom
   const action = model.bindContext("/importSpec(...)");
   action.setParameter("name", name);
   action.setParameter("content", content);
-  await action.execute();
+  await action.invoke();
   return (action.getBoundContext().getObject() as { imported?: number })?.imported ?? 0;
 }
 
