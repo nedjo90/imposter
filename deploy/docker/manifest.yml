@@ -1,0 +1,24 @@
+# Cloud Foundry deployment from a Docker image (diego_docker is enabled on the
+# trial). Push the image to a registry first, then:
+#
+#   cf push -f deploy/docker/manifest.yml --var dockerhub_user=<your-user>
+#
+# The trial PoC runs the `container` profile (dummy auth + Postgres). Harden for
+# production by switching to CDS_ENV=production and binding an XSUAA instance.
+applications:
+  - name: imposter-lab
+    docker:
+      image: docker.io/((dockerhub_user))/imposter-lab:latest
+    memory: 1536M
+    disk_quota: 2G
+    instances: 1
+    health-check-type: http
+    health-check-http-endpoint: /healthz
+    env:
+      CDS_ENV: container
+      SERVE_UI_DIST: "true"
+      # JVM heap cap so engine + Node fit the container (override if you raise memory)
+      IMPOSTER_JAVA_OPTS: "-Xmx512m"
+    services:
+      # The BTP-managed PostgreSQL instance (offering postgresql-db, plan trial).
+      - postgresql

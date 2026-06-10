@@ -1,0 +1,37 @@
+# Keep the build context small & reproducible — deps are installed inside the image.
+node_modules
+app/*/node_modules
+**/node_modules
+
+# Generated / local state
+@cds-models
+gen
+dist
+app/*/dist
+.imposter-config
+.imposter-runtime
+*.sqlite
+*.db
+*.log
+
+# VCS & editor
+.git
+.gitignore
+.vscode
+.DS_Store
+
+# Local secrets / bindings (never bake into an image)
+.env
+default-env.json
+.cdsrc-private.json
+deploy/.cache
+deploy/.imposter_api_key
+
+# Test corpus, deploy scripts & docs not needed to build the image
+test/sample
+deploy/
+doc/
+
+# Docs & CI not needed at build time
+*.md
+!README.md

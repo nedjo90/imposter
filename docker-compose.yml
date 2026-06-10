@@ -1,0 +1,60 @@
+# Full portable stack: control-plane (+ embedded Imposter) + PostgreSQL.
+# Run on any Docker/podman host (NOT inside SAP BAS — BAS has no container daemon):
+#
+#   docker compose up --build
+#
+# - postgres : durable storage (data survives in the `pgdata` volume)
+# - db-init  : ONE-SHOT — deploys schema + seed into Postgres, then exits.
+#              `cds deploy` drops & recreates, so it runs ONCE, not on every boot.
+# - app      : the control-plane (container profile: Postgres, dummy auth).
+#
+# Demonstrate pillar 2 (reload from DB) WITHOUT wiping data:
+#   docker compose restart app      # re-reads the persisted DB, rebuilds Imposter config
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: imposter
+      POSTGRES_PASSWORD: imposter
+      POSTGRES_DB: imposter
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U imposter"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  db-init:
+    build:
+      context: .
+      target: runtime
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment: &db_env
+      CDS_ENV: container
+      CDS_REQUIRES_DB_CREDENTIALS_HOST: postgres
+      CDS_REQUIRES_DB_CREDENTIALS_PORT: "5432"
+      CDS_REQUIRES_DB_CREDENTIALS_USER: imposter
+      CDS_REQUIRES_DB_CREDENTIALS_PASSWORD: imposter
+      CDS_REQUIRES_DB_CREDENTIALS_DATABASE: imposter
+    restart: "no"
+    command: ["npx", "cds", "deploy", "--profile", "container"]
+
+  app:
+    build:
+      context: .
+      target: runtime
+    depends_on:
+      db-init:
+        condition: service_completed_successfully
+    environment: *db_env
+    ports:
+      - "4004:4004"
+    command: ["npx", "cds-serve"]
+
+volumes:
+  pgdata:
