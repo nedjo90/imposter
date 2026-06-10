@@ -105,6 +105,7 @@ interface ResponseData {
   delayMs?: number | null;
   fail?: string | null;
   matchRule?: string | null;
+  priority?: number | null;
 }
 
 interface EndpointData {
@@ -134,6 +135,20 @@ export default class AdminService extends cds.ApplicationService {
       if (!data.slug && data.name) {
         data.slug = await this.uniqueSlug(slugify(data.name, { lower: true, strict: true }));
       }
+    });
+
+    // Vague 2.1 — give each new Response a deterministic matching priority so
+    // ordering (and thus which candidate is served first) is stable. When the
+    // caller doesn't pin a priority, append it after the endpoint's existing
+    // responses (sequential), so the first one created is tried first.
+    this.before('CREATE', Responses, async (req) => {
+      const data = req.data as { priority?: number | null; endpoint_ID?: string };
+      if (data.priority != null || !data.endpoint_ID) return;
+      const siblings = (await SELECT.from(Responses)
+        .where({ endpoint_ID: data.endpoint_ID })
+        .columns('priority')) as Array<{ priority?: number | null }>;
+      const max = siblings.reduce((m, s) => Math.max(m, s.priority ?? 0), -1);
+      data.priority = max + 1;
     });
 
     this.on('generateConfig', Services, (req) => this.onGenerateConfig(req));
@@ -192,6 +207,17 @@ export default class AdminService extends cds.ApplicationService {
   }
 
   // ─── U28: Responses actions ────────────────────────────────────────────────
+
+  /** Next matching priority after the endpoint's existing responses (append). */
+  private async nextPriority(endpointID: string | undefined): Promise<number> {
+    if (!endpointID) return 0;
+    const { Responses } = this.entities;
+    const siblings = (await SELECT.from(Responses)
+      .where({ endpoint_ID: endpointID })
+      .columns('priority')) as Array<{ priority?: number | null }>;
+    return siblings.reduce((m, s) => Math.max(m, s.priority ?? 0), -1) + 1;
+  }
+
   private async onDuplicate(req: cds.Request): Promise<ResponseRow | undefined> {
     const { Responses } = this.entities;
     const ID = keyOf(req);
@@ -207,6 +233,7 @@ export default class AdminService extends cds.ApplicationService {
       isTemplate: src.isTemplate,
       delayMs: src.delayMs,
       matchRule: src.matchRule,
+      priority: await this.nextPriority(src.endpoint_ID),
     });
     return (await SELECT.one.from(Responses, newID)) as ResponseRow;
   }
@@ -228,6 +255,7 @@ export default class AdminService extends cds.ApplicationService {
       isTemplate: false,
       delayMs: 0,
       matchRule: errorMatchRule(code),
+      priority: await this.nextPriority(src.endpoint_ID),
     });
     return (await SELECT.one.from(Responses, newID)) as ResponseRow;
   }
@@ -314,7 +342,15 @@ export default class AdminService extends cds.ApplicationService {
     }
   }
 
-  /** Read a service's endpoints with their first response, as plain rows. */
+  /**
+   * Read a service's endpoints with ALL of their responses, as plain rows.
+   *
+   * Vague 2.1: responses are ordered by `priority` ascending (lower = tried
+   * first, matching `onMove`) and carry `matchRule`/`isTemplate`/`priority`, so
+   * the generator can emit one Imposter resource per response with the right
+   * matcher and evaluation order. The transform additionally floats the
+   * unconditional fallback last; ordering here makes ties deterministic.
+   */
   private async readEndpoints(serviceID: string): Promise<EndpointRow[]> {
     const { Endpoints, Responses } = this.entities;
     const eps = (await SELECT.from(Endpoints)
@@ -325,7 +361,17 @@ export default class AdminService extends cds.ApplicationService {
     for (const ep of eps) {
       const responses = (await SELECT.from(Responses)
         .where({ endpoint_ID: ep.ID })
-        .columns('statusCode', 'contentType', 'body', 'delayMs', 'fail')) as ResponseData[];
+        .orderBy('priority asc')
+        .columns(
+          'statusCode',
+          'contentType',
+          'body',
+          'delayMs',
+          'fail',
+          'isTemplate',
+          'matchRule',
+          'priority',
+        )) as ResponseData[];
       result.push({ operationId: ep.operationId, method: ep.method, path: ep.path, responses });
     }
     return result;

@@ -63,8 +63,11 @@ async function runOp(seed: number, r: Rng): Promise<void> {
       assert.doesNotThrow(() => {
         res = buildConfigFromModel(`/m/${nastyString(r, 6)}`, eps, { apiKey });
       }, where('buildConfigFromModel threw'));
-      assert.equal(res.config.resources.length, eps.length, where('resources≠endpoints'));
-      assert.equal(res.files.length, eps.length, where('files≠endpoints'));
+      // Vague 2.1: one Imposter resource (+ file) PER Response row; an endpoint
+      // with no responses still emits one default resource.
+      const expectedResources = eps.reduce((n, ep) => n + Math.max(1, ep.responses?.length ?? 0), 0);
+      assert.equal(res.config.resources.length, expectedResources, where('resources≠responses'));
+      assert.equal(res.files.length, expectedResources, where('files≠responses'));
       for (const f of res.files) assert.ok(safeFilePath(f.path), where(`unsafe path ${f.path}`));
       for (const rsc of res.config.resources) {
         assert.ok(finiteStatus(rsc.response.statusCode), where(`non-finite status ${rsc.response.statusCode}`));

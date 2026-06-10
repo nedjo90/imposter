@@ -71,7 +71,21 @@ export interface ImposterConfig {
   security?: ImposterSecurity;
 }
 
-export interface ImposterResource {
+/**
+ * Imposter request-matcher keys (Vague 2.1). A resource carrying any of these
+ * only matches a request whose params/headers/body satisfy them; a resource
+ * with none is the unconditional fallback for its method+path.
+ */
+export interface ImposterMatcher {
+  queryParams?: Record<string, string>;
+  requestHeaders?: Record<string, string>;
+  pathParams?: Record<string, string>;
+  formParams?: Record<string, string>;
+  /** Body matcher, forwarded verbatim (`jsonPath`/`xPath`/`value`/operators). */
+  requestBody?: Record<string, unknown>;
+}
+
+export interface ImposterResource extends ImposterMatcher {
   method: string;
   path: string;
   response: ImposterResponse;
@@ -84,6 +98,8 @@ export interface ImposterResponse {
   file?: string;
   /** Inline content (used when there is no file). */
   content?: string;
+  /** When true, evaluate `${...}` template placeholders in the body (Vague 2.1). */
+  template?: boolean;
   /** Chaos: fixed delay in milliseconds before responding (Imposter `delay.exact`). */
   delay?: { exact: number };
   /** Chaos: failure simulation (`EmptyResponse` | `CloseConnection`). */
