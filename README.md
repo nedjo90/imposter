@@ -22,8 +22,9 @@ Key capabilities (all tested):
   emitted into the Imposter config.
 - **Security** — an optional per-service API-key gate (`security` block).
 
-> Design rationale lives in the repo root: `../SAAS-CAP-DESIGN.md` (§3.5 front
-> doctrine) and `../INVENTAIRE-IMPOSTER.md`.
+> Project docs live in [`doc/`](./doc/) — start with [`doc/state.md`](./doc/state.md).
+> Design rationale: [`doc/architecture.md`](./doc/architecture.md) (§3.5 front doctrine);
+> Imposter capabilities: [`doc/imposter-reference.md`](./doc/imposter-reference.md).
 
 ### Mock proxy (`/m/**`)
 
@@ -38,6 +39,15 @@ language per runtime.
 Build-free deployment (stock buildpacks, no `docker build`) lives in
 [`deploy/`](./deploy/README.md): `bash deploy/deploy.sh` pushes the Imposter
 data-plane + this CAP control-plane and smoke-tests them.
+
+### Docker (one portable image)
+
+The whole stack also ships as a single OCI image (CAP + embedded Imposter + built
+UI). Build/test/push with Docker **or buildah** (SAP BAS has no Docker daemon),
+run the full stack locally with `docker compose up`, or deploy to CF from the
+image. Tests run *inside* the build — the back-end suite **gates** the image and
+the QUnit/OPA5 suite is a `test-front` target. See
+[`deploy/docker/README.md`](./deploy/docker/README.md).
 
 ## Stack
 
@@ -77,6 +87,13 @@ npm run watch-admin         # = cds watch --open admin-ui/index.html
 
 Dev auth is `dummy` (no login); production uses XSUAA (`[production]` profile).
 Seed data (3 projects, 5 services, …) is loaded from `db/data/*.csv`.
+
+**Persistence (per CDS profile):** dev → **file-based SQLite** `db.sqlite`
+(survives restarts); tests → **in-memory SQLite** (isolated, fresh per run);
+`production` / `container` → **PostgreSQL** (`@cap-js/postgres`). Create the local
+file once with `npx cds deploy`. On restart the server rebuilds the Imposter
+config-dir from the DB (the source of truth), so a deployed mock survives an
+ephemeral filesystem — see `regenerateAllConfigs()` in `srv/admin-service.ts`.
 
 ## Test
 

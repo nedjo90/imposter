@@ -1,5 +1,7 @@
 # Imposter Lab — Élever l'UI/UX de l'existant au niveau stratosphérique
 
+> 📝 **Note (2026-06-10)** — catalogue de propositions UI/UX (backlog de référence). L'**état d'implémentation** est suivi dans [`ui-ux-status.md`](./ui-ux-status.md). ⚠️ Le fichier `PROPOSITIONS-INNOVATION.md` cité ci-dessous **n'existe plus** dans le dépôt (référence historique).
+
 > **Objet** : session dédiée, **indépendante** du catalogue des 60 propositions (`PROPOSITIONS-INNOVATION.md`). On ne crée pas de nouvelle fonctionnalité produit : on **prend les écrans et contrôles qui existent déjà** (List Report Projects, Object Pages, custom section *API — source & Swagger*, contrôles `CodeEditor`/`ApiExplorer`, dialog d'import) et on les **pousse au niveau best-in-class Fiori Elements**. Emphase forte sur le **List Report actuel**, encore minimal.
 >
 > **Doctrine (inchangée)** : 100 % **Fiori Elements annotation-driven + extensions UI5 par composant, TypeScript** — zéro React, zéro freestyle. Backend **CAP** uniquement pour *servir* l'UI (champs virtuels, value-help, `$apply`, side-effects). **Mock pur et autonome** : zéro IA, zéro connexion externe.
