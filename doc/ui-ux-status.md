@@ -1,7 +1,7 @@
 # PROPOSITIONS-UI-UX — état d'implémentation
 
 Branche `feat/ui-ux-elevation`. 4 gates EXIT 0 (tsc · cds compile · cds lint · app tsc) ·
-**376 tests verts** (349 unit/intégration + 27 engine LIVE Imposter) · 2 apps build ·
+**690 tests verts** (`npm test`, profil `test`, SQLite `:memory:`) + 27 engine LIVE Imposter · 2 apps build ·
 déployé CF (imposter-lab) et **vérifié en live**.
 
 ## Campagne de tests (14 batteries neuves = >10 sessions, 0 régression)
@@ -91,8 +91,16 @@ import auto-cohérent). Helpers `test/demoniac-lib.ts`.
 
 ## Items livrés (vert + testé + déployé)
 U01 U02 U03 U04(+micro-chart L) U05 U06 U07 U08 U11/U39 U12 U14 U15 U16 U17 U18 U19 U20 U21 U22
-U25 U26 U27 U28 U29 U30 U31 U32 U34 U35 U36 U37 U40 U41 U42 U43 U44 U45 U47 U50 U51 U52 U54 U55
+U25 U26 U27 U28 U29 U30 U31 U32 U34 U35 U36 U37 U40 U43 U45 U47 U50 U51 U52
 \+ **SOAP complet** (éditeur WSDL, visualiseur Swagger live, import, génération config `plugin:soap`).
+
+### ⚠️ Surdéclarés — à requalifier (review pièces 06 §2.2, 03/06 §3)
+Les 5 items ci-dessous étaient listés « livrés + testé + déployé » à tort. Statut honnête :
+- **U41** (feedback d'import via `MessageLogHandler.reportImportResult`) — **décoratif, non câblé** : la fonction est exportée mais **appelée par personne** ; `ImportHandler` utilise toujours des `MessageToast` jetables. Réf. 06 §3.
+- **U42** (détection live à l'import, `ImportDiagnoseHandler`) — **non câblé** : testé côté Node (`test/diagnose-import.test.ts`) mais **jamais importé par l'UI** ; la détection promise n'arrive jamais à l'écran. Réf. 06 §3.
+- **U44** (feedback d'action via `runWithFeedback`) — **décoratif, non câblé** : exporté mais **appelé par personne**. Réf. 06 §3.
+- **U54** (hub Overview actionnable) — **partiel (~squelette lecture-seule, ~30 %)** : les 4 cards OVP sont en lecture seule, sans navigation ni action ; le cœur de la spec (files cliquables, deploy inline, quick create, aperçu YAML) **n'existe pas**. À ré-ouvrir « U54-b ». Réf. 06 §2.2.
+- **U55** (empty states des cards hub) — **non fait** : grep `IllustratedMessage|EmptyState|noData` dans `app/overview/webapp` = **0 résultat** ; les cards afficheront le « No data » générique. Réf. 06 §2.2.
 
 ## Reste / limites assumées
 U09 (variantManagement « Page » actif — couvert) · U13 (filtre sur virtuel after-READ : non supporté par OData) ·
