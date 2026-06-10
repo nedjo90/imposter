@@ -5,7 +5,14 @@ import type EmptyState from "./EmptyState";
 /**
  * Fiori Elements extension — a UI5 custom control (TypeScript) that renders an
  * OpenAPI/Swagger document with the official **Swagger UI** library
- * (`swagger-ui-dist` from CDN), so the detail page doubles as an API client.
+ * (`swagger-ui-dist`), so the detail page doubles as an API client.
+ *
+ * Supply-chain note (piece 03 §1.5/1.6): Swagger UI and js-yaml are VENDORED
+ * under `ext/vendor/**` and served same-origin by the app — there is NO runtime
+ * fetch from a public CDN (unpkg/jsdelivr). The asset URLs are resolved at
+ * runtime from the app's own UI5 namespace via `sap.ui.require.toUrl(...)` and
+ * made absolute (the sandboxed srcdoc iframe is an opaque origin, so relative
+ * paths would not resolve — see `vendorUrl()`).
  *
  * Swagger UI ships as a UMD bundle: loaded directly into the UI5 page it would
  * register against UI5's AMD loader instead of the global, so we render it
@@ -19,9 +26,26 @@ import type EmptyState from "./EmptyState";
  *  - "Execute" button de-emphasised to reduce accidental destructive calls.
  */
 
-const SWAGGER_JS = "https://unpkg.com/swagger-ui-dist@5/swagger-ui-bundle.js";
-const SWAGGER_CSS = "https://unpkg.com/swagger-ui-dist@5/swagger-ui.css";
-const YAML_JS = "https://unpkg.com/js-yaml@4/dist/js-yaml.min.js";
+/**
+ * Resolve a vendored asset (under `webapp/ext/vendor/**`) to an ABSOLUTE,
+ * same-origin URL.
+ *
+ * `sap.ui.require.toUrl` maps the app namespace to the served resource path,
+ * but returns a path that may be relative to `document.baseURI`. The Swagger UI
+ * document is injected via `<iframe sandbox="allow-scripts" srcdoc=...>`, which
+ * is an OPAQUE origin with no base URL of its own — so any non-absolute `src`/
+ * `href` inside it would fail to resolve. We therefore resolve the path against
+ * `document.baseURI` to produce a fully-qualified absolute URL the iframe can
+ * fetch from the (same) app origin.
+ */
+function vendorUrl(resourcePath: string): string {
+  const path = sap.ui.require.toUrl(resourcePath);
+  return new URL(path, document.baseURI).href;
+}
+
+const SWAGGER_JS = vendorUrl("imposter/lab/admin/ext/vendor/swagger-ui/swagger-ui-bundle.js");
+const SWAGGER_CSS = vendorUrl("imposter/lab/admin/ext/vendor/swagger-ui/swagger-ui.css");
+const YAML_JS = vendorUrl("imposter/lab/admin/ext/vendor/js-yaml/js-yaml.min.js");
 
 /**
  * SAP Horizon design-token approximations injected into the iframe so that

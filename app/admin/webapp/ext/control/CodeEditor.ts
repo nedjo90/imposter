@@ -55,6 +55,8 @@ interface IAmdRequire {
   config(options: { paths: Record<string, string> }): void;
 }
 
+// TODO(Vague 3.2): replaced by native sap.ui.codeeditor.CodeEditor — Monaco CDN removed then.
+// Until then the version is PINNED (no semver range) so the runtime fetch is reproducible.
 const MONACO_CDN = "https://cdn.jsdelivr.net/npm/monaco-editor@0.52.2/min";
 let monacoLoader: Promise<IMonaco | null> | undefined;
 

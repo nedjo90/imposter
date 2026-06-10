@@ -20,6 +20,7 @@
     "@types/node": "^24.0.0",
     "cds-plugin-ui5": "^0.17.3",
     "eslint": "^10",
+    "swagger-ui-dist": "^5.32.6",
     "tsx": "^4",
     "typescript": "^6.0.0",
     "typescript-eslint": "^8.61.0"
