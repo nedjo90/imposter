@@ -118,3 +118,91 @@ test('custom wsdlFileName appears in files[] at index 0', () => {
   const { files } = buildSoapConfig('pet', pet, { wsdlFileName: 'override.wsdl' });
   assert.equal(files[0].path, 'override.wsdl');
 });
+
+// ─── Vague 2.3: edited Response rows honoured ─────────────────────────────────
+
+test('edited Response body overrides the WSDL stub envelope for its operation', () => {
+  const editedBody =
+    '<?xml version="1.0"?><soapenv:Envelope xmlns:soapenv="http://schemas.xmlsoap.org/soap/envelope/">' +
+    '<soapenv:Body><getBalanceResponse><balance>4242</balance></getBalanceResponse></soapenv:Body></soapenv:Envelope>';
+  const { config, files } = buildSoapConfig('bank', bank, {
+    endpoints: [
+      { operationId: 'getBalance', responses: [{ statusCode: 200, contentType: 'text/xml', body: editedBody }] },
+    ],
+  });
+  // The getBalance response FILE carries the EDITED body, not the auto-stub.
+  const gb = files.find((f) => f.path === 'responses/getBalance-response.xml');
+  assert.ok(gb !== undefined);
+  assert.match(gb.content, /<balance>4242<\/balance>/);
+  // The edited content-type is surfaced as a response header.
+  const res = config.resources.find((r) => r.operation === 'getBalance');
+  assert.equal(res?.response.headers?.['Content-Type'], 'text/xml');
+  // transfer had no edited row → keeps its WSDL-derived stub envelope.
+  const tr = files.find((f) => f.path === 'responses/transfer-response.xml');
+  assert.match(tr!.content, /<transferResponse\/>/);
+});
+
+test('edited statusCode (e.g. a fault 500) is emitted on the resource', () => {
+  const { config } = buildSoapConfig('bank', bank, {
+    endpoints: [{ operationId: 'transfer', responses: [{ statusCode: 500, body: '' }] }],
+  });
+  const tr = config.resources.find((r) => r.operation === 'transfer');
+  assert.equal(tr?.response.statusCode, 500);
+});
+
+test('with several rows for one operation the lowest-priority one wins', () => {
+  const { files } = buildSoapConfig('bank', bank, {
+    endpoints: [
+      {
+        operationId: 'getBalance',
+        responses: [
+          { priority: 5, body: '<late/>' },
+          { priority: 1, body: '<winner/>' },
+        ],
+      },
+    ],
+  });
+  const gb = files.find((f) => f.path === 'responses/getBalance-response.xml');
+  assert.match(gb!.content, /<winner\/>/);
+});
+
+test('a blank/edit-less operation still gets a default stub (regression guard)', () => {
+  const { files } = buildSoapConfig('bank', bank, {
+    endpoints: [{ operationId: 'getBalance', responses: [{ body: '   ' }] }],
+  });
+  const gb = files.find((f) => f.path === 'responses/getBalance-response.xml');
+  assert.match(gb!.content, /<getBalanceResponse\/>/);
+});
+
+// ─── Vague 2.3: API-key security block (mirrors the REST config) ───────────────
+
+test('apiKey emits a default-Deny security block with a Permit header condition', () => {
+  const { config } = buildSoapConfig('bank', bank, { apiKey: 's3cr3t' });
+  assert.ok(config.security !== undefined, 'security block missing');
+  assert.equal(config.security.default, 'Deny');
+  assert.deepEqual(config.security.conditions, [
+    { effect: 'Permit', requestHeaders: { 'X-Api-Key': 's3cr3t' } },
+  ]);
+});
+
+test('no apiKey → no security block (unchanged default)', () => {
+  const { config } = buildSoapConfig('bank', bank);
+  assert.equal(config.security, undefined);
+});
+
+test('apiKeyHeader override names the Permit header', () => {
+  const { config } = buildSoapConfig('bank', bank, { apiKey: 'k', apiKeyHeader: 'Authorization' });
+  assert.deepEqual(config.security?.conditions[0].requestHeaders, { Authorization: 'k' });
+});
+
+// ─── Vague 2.3: served under the canonical /m/<slug> path ─────────────────────
+
+test('opts.path pins the SOAP service under /m/<slug> (not the WSDL binding path)', () => {
+  const { config } = buildSoapConfig('bank', bank, { path: '/m/bank' });
+  assert.equal(config.path, '/m/bank');
+});
+
+test('without opts.path no root path is emitted (back-compat)', () => {
+  const { config } = buildSoapConfig('bank', bank);
+  assert.equal(config.path, undefined);
+});

@@ -9,6 +9,7 @@
  */
 /* eslint-disable @typescript-eslint/no-explicit-any -- test helpers access dynamic OData payloads */
 import { readdir, readFile } from 'node:fs/promises';
+import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { bootConfigDir } from './helpers/cds-boot.js';
 const CONFIG_ROOT = bootConfigDir('deploy-cfg-');
@@ -47,6 +48,17 @@ async function seedRest(name: string): Promise<{ sid: string; slug: string; epid
   const epid = (await post('/admin/Endpoints', { path: '/ping', method: 'GET', operationId: 'ping', service_ID: svc.ID })).ID;
   await post('/admin/Responses', { statusCode: 200, contentType: 'application/json', body: '{"ok":true}', endpoint_ID: epid });
   return { sid: svc.ID, slug: slugOf(`${name} svc`), epid };
+}
+
+const bankWsdl = readFileSync(join(process.cwd(), 'test/engine/fixtures/mocks/bank.wsdl'), 'utf8');
+
+/** Import a SOAP service from the bank WSDL; return its service id, slug and endpoint ids. */
+async function seedSoap(name: string): Promise<{ sid: string; slug: string; ops: Record<string, string> }> {
+  const res = await post('/admin/importWsdl', { name, wsdl: bankWsdl });
+  const eps = (await GET(`/admin/Endpoints?$filter=service_ID eq ${res.serviceId}&$select=ID,operationId`)).data.value as Array<{ ID: string; operationId: string }>;
+  const ops: Record<string, string> = {};
+  for (const e of eps) ops[e.operationId] = e.ID;
+  return { sid: res.serviceId, slug: slugOf(name), ops };
 }
 
 // A reachable data-plane is what lets `deploy` legitimately reach `live`.
@@ -114,6 +126,41 @@ describe('Deploy button — backend action AdminService.deploy', () => {
     const meta = (await GET('/admin/$metadata')).data as string;
     assert.match(meta, /<Action Name="deploy" IsBound="true"/, 'deploy is a bound action');
     assert.match(meta, /<Action Name="generateConfig" IsBound="true"/, 'generateConfig is a bound action');
+  });
+});
+
+// ── Vague 2.3: SOAP deploy honours edited responses, the api key and /m/<slug> ──
+describe('Deploy button — SOAP service (Vague 2.3)', () => {
+  it('serves the SOAP mock under the canonical /m/<slug> path (not the WSDL binding)', async () => {
+    const { sid, slug } = await seedSoap('Soap Path');
+    await post(`/admin/Services(${sid})/AdminService.deploy`, {});
+    const cfg = await readConfigYaml(slug);
+    assert.equal(cfg.plugin, 'soap');
+    assert.equal(cfg.path, `/m/${slug}`, 'SOAP config is pinned under /m/<slug>');
+  });
+
+  it('reflects an EDITED Response body in the deployed SOAP response file', async () => {
+    const { sid, slug, ops } = await seedSoap('Soap Edited');
+    const edited =
+      '<?xml version="1.0"?><soapenv:Envelope xmlns:soapenv="http://schemas.xmlsoap.org/soap/envelope/">' +
+      '<soapenv:Body><getBalanceResponse><balance>9001</balance></getBalanceResponse></soapenv:Body></soapenv:Envelope>';
+    // Edit the auto-derived getBalance response row (importWsdl seeds one per op).
+    const rows = (await GET(`/admin/Responses?$filter=endpoint_ID eq ${ops.getBalance}&$select=ID`)).data.value as Array<{ ID: string }>;
+    await (api as any).PATCH(`/admin/Responses(${rows[0].ID})`, { body: edited });
+    await post(`/admin/Services(${sid})/AdminService.deploy`, {});
+    const file = await readFile(join(CONFIG_ROOT, slug, 'responses', 'getBalance-response.xml'), 'utf8');
+    assert.match(file, /<balance>9001<\/balance>/, 'deployed SOAP response carries the edited body');
+  });
+
+  it('writes a security block when the SOAP service has an api key', async () => {
+    const { sid, slug } = await seedSoap('Soap Key');
+    await (api as any).PATCH(`/admin/Services(${sid})`, { apiKey: 's0ap-key' });
+    await post(`/admin/Services(${sid})/AdminService.deploy`, {});
+    const cfg = await readConfigYaml(slug);
+    assert.equal(cfg.plugin, 'soap');
+    assert.ok(cfg.security, 'security block present on the SOAP config');
+    assert.equal(cfg.security.default, 'Deny');
+    assert.equal(cfg.security.conditions[0].requestHeaders['X-Api-Key'], 's0ap-key');
   });
 });
 

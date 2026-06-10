@@ -88,7 +88,9 @@ async function runOp(seed: number, r: Rng): Promise<void> {
       assert.equal(res.config.plugin, 'soap', where('plugin'));
       for (const f of res.files) assert.ok(safeFilePath(f.path), where(`unsafe path ${f.path}`));
       for (const rsc of res.config.resources) {
-        assert.ok(safeFilePath(rsc.response.file), where(`unsafe res file ${rsc.response.file}`));
+        if (rsc.response.file !== undefined) {
+          assert.ok(safeFilePath(rsc.response.file), where(`unsafe res file ${rsc.response.file}`));
+        }
       }
       assert.equal(typeof toImposterYaml(res.config), 'string', where('yaml'));
       break;

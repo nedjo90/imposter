@@ -51,7 +51,14 @@ function buildServiceConfig(
   endpoints: EndpointRow[],
 ): { config: ReturnType<typeof buildConfigFromModel>['config'] | ReturnType<typeof buildSoapConfig>['config']; files: ReturnType<typeof buildConfigFromModel>['files'] } {
   if (service.protocol === 'soap' && service.wsdl) {
-    return buildSoapConfig(slug, service.wsdl);
+    // Serve SOAP under the canonical `/m/<slug>` (not the WSDL's own binding
+    // path), honour the edited Response rows per operation, and carry the API
+    // key — same contract as REST. (Vague 2.3)
+    return buildSoapConfig(slug, service.wsdl, {
+      path: `/m/${slug}`,
+      endpoints,
+      apiKey: service.apiKey,
+    });
   }
   return buildConfigFromModel(`/m/${slug}`, endpoints, { apiKey: service.apiKey });
 }
@@ -81,7 +88,10 @@ function probeTarget(
   const resources =
     (config as { resources?: { path?: string; method?: string; response?: { statusCode?: number } }[] }).resources ?? [];
   const isSoap = (config as { plugin?: string }).plugin === 'soap';
-  const basePath = (config as { basePath?: string }).basePath ?? fallbackBasePath ?? `/m/${slug}`;
+  // REST carries `basePath`; the SOAP config carries the equivalent root `path`
+  // (both now `/m/<slug>`), so the data-plane probe hits the canonical path.
+  const c = config as { basePath?: string; path?: string };
+  const basePath = c.basePath ?? c.path ?? fallbackBasePath ?? `/m/${slug}`;
   const first = resources[0];
   return {
     path: basePath + (first?.path ?? ''),
