@@ -3,7 +3,8 @@ window.QUnit = Object.assign({}, window.QUnit, { config: { autostart: false } })
 
 sap.ui.require(
     [
-        "sap/ui/thirdparty/qunit-2"
+        "sap/ui/thirdparty/qunit-2",
+        "imposter/lab/admin/test/unit/control/Controls.qunit"
     ],
     function (QUnit) {
         "use strict";
