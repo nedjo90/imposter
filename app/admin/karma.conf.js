@@ -14,6 +14,18 @@ module.exports = async (config) => {
   // Recent puppeteer returns a Promise from executablePath(); older returns a
   // string. Resolve both so CHROME_BIN is always the path, never "[object Promise]".
   process.env.CHROME_BIN = await Promise.resolve(puppeteer.executablePath());
+
+  // On a minimal/headless host the bundled Chromium may be missing system shared
+  // libraries (libnspr4, libnss3, libgbm, …). When CHROME_LIB_PATH points at a
+  // directory holding them (e.g. extracted .debs — see app/admin/karma/README.md),
+  // put it on the loader path so Chrome can start. No-op in Docker/CI where the
+  // system chromium and its deps are installed.
+  if (process.env.CHROME_LIB_PATH) {
+    process.env.LD_LIBRARY_PATH = [process.env.CHROME_LIB_PATH, process.env.LD_LIBRARY_PATH]
+      .filter(Boolean)
+      .join(':');
+  }
+
   const capMiddleware = await cap.node();
 
   config.set({

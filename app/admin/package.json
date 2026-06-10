@@ -28,6 +28,7 @@
     "deploy-config": "npx -p @sap/ux-ui5-tooling fiori add deploy-config cf",
     "build": "ui5 build preload --clean-dest",
     "start": "ui5 serve",
+    "pretest:opa": "node karma/transpile-ts.cjs",
     "test:opa": "karma start karma.conf.js"
   }
 }

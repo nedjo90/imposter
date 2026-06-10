@@ -11,6 +11,13 @@ gen/
 dist/
 app/admin/dist/
 
+# karma pretest:opa transpiles webapp TS -> sibling .js (see app/admin/karma/transpile-ts.cjs).
+# These are build artifacts; the .ts are the source. (ext/vendor + test/ .js stay tracked.)
+app/admin/webapp/Component.js
+app/admin/webapp/ext/*.js
+app/admin/webapp/ext/control/*.js
+app/admin/webapp/ext/fragment/*.js
+
 # Generated Imposter config-dir (DB is the source of truth)
 .imposter-config/
 
