@@ -49,6 +49,7 @@
       "libs": {
         "sap.m": {},
         "sap.ui.core": {},
+        "sap.ui.codeeditor": {},
         "sap.fe.templates": {},
         "sap.suite.ui.microchart": {}
       }

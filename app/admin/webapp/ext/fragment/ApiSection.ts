@@ -51,7 +51,7 @@ function findSplitter(toolbarChild: Control): (Control & WithContentAreas) | und
 /** Locate the CodeEditor inside the section's Splitter, starting from a toolbar child. */
 function findEditor(toolbarChild: Control): (Control & WithValue) | undefined {
   const areas = findSplitter(toolbarChild)?.getContentAreas() ?? [];
-  return areas.find((c) => c.isA("imposter.lab.admin.ext.control.CodeEditor")) as unknown as
+  return areas.find((c) => c.isA("sap.ui.codeeditor.CodeEditor")) as unknown as
     | (Control & WithValue)
     | undefined;
 }

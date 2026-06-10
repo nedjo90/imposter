@@ -1,14 +1,14 @@
 <core:FragmentDefinition
   xmlns:core="sap.ui.core"
   xmlns="sap.m"
-  xmlns:ce="imposter.lab.admin.ext.control">
+  xmlns:ce="sap.ui.codeeditor">
   <VBox class="sapUiSmallMargin">
     <Text
       text="Conditions de correspondance (JSON) évaluées par le moteur de mock."
       class="sapUiTinyMarginBottom"/>
     <ce:CodeEditor
       value="{matchRule}"
-      language="json"
+      type="json"
       height="calc(100vh - 26rem)"/>
   </VBox>
 </core:FragmentDefinition>

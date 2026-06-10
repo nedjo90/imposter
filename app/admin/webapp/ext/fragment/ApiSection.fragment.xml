@@ -2,7 +2,8 @@
     xmlns:core="sap.ui.core"
     xmlns="sap.m"
     xmlns:l="sap.ui.layout"
-    xmlns:editor="imposter.lab.admin.ext.control">
+    xmlns:editor="sap.ui.codeeditor"
+    xmlns:control="imposter.lab.admin.ext.control">
     <VBox width="100%">
         <!-- Vague 3.4 — the editor binds the protocol-aware computed source/language
              ({editorSource} = spec|wsdl|edmx, {editorLanguage} = json|xml) and the
@@ -28,16 +29,16 @@
                 press="ApiSection.onApplySpec"/>
         </OverflowToolbar>
         <l:Splitter orientation="Horizontal" height="calc(100vh - 14rem)" width="100%">
-            <editor:CodeEditor value="{ path: 'editorSource', mode: 'TwoWay' }" editable="true" language="{editorLanguage}" height="100%">
+            <editor:CodeEditor value="{ path: 'editorSource', mode: 'TwoWay' }" editable="true" type="{editorLanguage}" height="100%">
                 <editor:layoutData>
                     <l:SplitterLayoutData size="55%"/>
                 </editor:layoutData>
             </editor:CodeEditor>
-            <editor:ApiExplorer spec="{previewSpec}" height="100%">
-                <editor:layoutData>
+            <control:ApiExplorer spec="{previewSpec}" height="100%">
+                <control:layoutData>
                     <l:SplitterLayoutData size="45%"/>
-                </editor:layoutData>
-            </editor:ApiExplorer>
+                </control:layoutData>
+            </control:ApiExplorer>
         </l:Splitter>
     </VBox>
 </core:FragmentDefinition>

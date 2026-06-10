@@ -25,7 +25,7 @@ sap.ui.define([
             Then.onTheServicesObjectPage.iSeeThisPage();
         });
 
-        opaTest("The Service Object Page renders the editable OpenAPI source (Monaco)", function (Given, When, Then) {
+        opaTest("The Service Object Page renders the editable OpenAPI source (code editor)", function (Given, When, Then) {
             Then.onTheServicesObjectPage.iSeeTheOpenApiSourceSection();
         });
 

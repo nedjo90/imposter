@@ -2,7 +2,7 @@
     xmlns:core="sap.ui.core"
     xmlns="sap.m"
     xmlns:u="sap.ui.unified"
-    xmlns:editor="imposter.lab.admin.ext.control">
+    xmlns:editor="sap.ui.codeeditor">
     <Dialog title="Import an API spec" contentWidth="46rem" contentHeight="34rem" resizable="true">
         <content>
             <VBox class="sapUiSmallMargin">
@@ -20,7 +20,7 @@
                 <Label
                     text="Spec / EDMX (auto-detected)"
                     class="sapUiTinyMarginTop"/>
-                <editor:CodeEditor value="{import>/content}" editable="true" language="json" height="280px"/>
+                <editor:CodeEditor value="{import>/content}" editable="true" type="json" height="280px"/>
             </VBox>
         </content>
         <beginButton>

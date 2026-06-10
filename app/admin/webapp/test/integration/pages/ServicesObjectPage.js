@@ -16,12 +16,12 @@ sap.ui.define([
             }
         },
         assertions: {
-            // The editable "OpenAPI source" section hosting the Monaco CodeEditor.
+            // The editable "OpenAPI source" section hosting the native code editor.
             iSeeTheOpenApiSourceSection: function () {
                 return this.waitFor({
-                    controlType: 'imposter.lab.admin.ext.control.CodeEditor',
+                    controlType: 'sap.ui.codeeditor.CodeEditor',
                     success: function () {
-                        Opa5.assert.ok(true, 'The editable OpenAPI source (Monaco) section is rendered');
+                        Opa5.assert.ok(true, 'The editable OpenAPI source (code editor) section is rendered');
                     },
                     errorMessage: 'The OpenAPI source section was not found'
                 });
@@ -52,8 +52,8 @@ sap.ui.define([
             // (no formatter hack). The Apply action is surfaced in the section toolbar.
             iSeeTheProtocolAwareEditor: function () {
                 return this.waitFor({
-                    controlType: 'imposter.lab.admin.ext.control.CodeEditor',
-                    matchers: new Properties({ language: 'json' }),
+                    controlType: 'sap.ui.codeeditor.CodeEditor',
+                    matchers: new Properties({ type: 'json' }),
                     success: function () {
                         Opa5.assert.ok(true, 'The REST service editor binds editorLanguage=json');
                         this.waitFor({

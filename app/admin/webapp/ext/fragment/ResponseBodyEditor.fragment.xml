@@ -1,7 +1,7 @@
 <core:FragmentDefinition
   xmlns:core="sap.ui.core"
   xmlns="sap.m"
-  xmlns:ce="imposter.lab.admin.ext.control">
+  xmlns:ce="sap.ui.codeeditor">
   <VBox class="sapUiSmallMargin">
     <OverflowToolbar>
       <Title text="Corps de la réponse" level="H3"/>
@@ -14,7 +14,7 @@
     </OverflowToolbar>
     <ce:CodeEditor
       value="{body}"
-      language="json"
+      type="json"
       height="calc(100vh - 24rem)"/>
   </VBox>
 </core:FragmentDefinition>
