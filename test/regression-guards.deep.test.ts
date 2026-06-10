@@ -131,33 +131,11 @@ test('BUG-security-extended-form-yaml: YAML must emit flat header=value, not hea
   assert.doesNotMatch(yaml, /value: tok-xyz/, 'YAML must not contain "value: tok-xyz" (extended NPE form)');
 });
 
-// ═══════════════════════════════════════════════════════════════════════════
-// BUG: statusCriticalityOf mapping wrong — live was returning 2 (amber) instead
-//      of 3 (green), and error was returning 2 instead of 1.
-//      Tests are pure-unit against the exact source logic (inline replica).
-// ═══════════════════════════════════════════════════════════════════════════
-
-/** Replica of the private statusCriticalityOf from admin-service.ts.
- *  If the source mapping changes the tests fail immediately, which is the point. */
-function statusCriticalityOf(status: string | null | undefined): number {
-  return status === 'live' ? 3 : status === 'error' ? 1 : 2;
-}
-
-test('BUG-criticality-live: status "live" must map to criticality 3 (green), not 2', () => {
-  assert.strictEqual(statusCriticalityOf('live'), 3);
-});
-
-test('BUG-criticality-error: status "error" must map to criticality 1 (red), not 2', () => {
-  assert.strictEqual(statusCriticalityOf('error'), 1);
-});
-
-test('BUG-criticality-draft: status "draft" must map to criticality 2 (amber)', () => {
-  assert.strictEqual(statusCriticalityOf('draft'), 2);
-});
-
-test('BUG-criticality-null: null status must map to criticality 2 (amber)', () => {
-  assert.strictEqual(statusCriticalityOf(null), 2);
-});
+// NOTE: the former pure-unit `BUG-criticality-*` tests (4) were removed: they
+// asserted against an inline *replica* of admin-service's private
+// statusCriticalityOf, so a regression in the real source could never have made
+// them fail (tautological), and the live/draft mapping is already pinned through
+// the real handler by BUG-criticality-live-read / -draft-read below.
 
 // ═══════════════════════════════════════════════════════════════════════════
 // BUG: WSDL SOAP 1.2 version not detected after removeNSPrefix strips the

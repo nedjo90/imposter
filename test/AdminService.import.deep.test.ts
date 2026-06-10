@@ -219,18 +219,19 @@ describe('AdminService — importSpec deep routing + dedicated import battery', 
     expect(Object.keys(doc.paths).sort()).to.deep.equal(['/getBalance', '/transfer']);
   });
 
-  // 9. importSpec on garbage content → 4xx rejection OR imported:0
-  it('[9] importSpec on garbage content is rejected (4xx) or returns imported:0', async () => {
-    let rejected = false;
-    let imported = -1;
+  // 9. importSpec on unrecognised content → rejected with exactly 400.
+  //    detectSpecKind('This is not a spec at all!') === 'unknown', and
+  //    onImportSpec rejects 400 ("Unrecognised document …"). This is deterministic,
+  //    so pin the exact contract rather than accepting "rejected OR imported:0 OR
+  //    no-imported-field" (which could never fail on a silent malformed 2xx).
+  it('[9] importSpec on unrecognised content is rejected with 400', async () => {
+    let status = 0;
     try {
-      const res = (await POST('/admin/importSpec', { name: 'Garbage', content: 'This is not a spec at all!' })).data as ImportRes;
-      imported = res.imported ?? -1;
-    } catch {
-      rejected = true;
+      await POST('/admin/importSpec', { name: 'Garbage', content: 'This is not a spec at all!' });
+    } catch (e: unknown) {
+      status = (e as { response?: { status: number } }).response?.status ?? 0;
     }
-    // Either the service rejected with a 4xx OR it returned imported:0 (or undefined)
-    expect(rejected || imported === 0 || imported === -1).to.equal(true);
+    expect(status).to.equal(400);
   });
 
   // 10. a second import of the same name yields a distinct project slug

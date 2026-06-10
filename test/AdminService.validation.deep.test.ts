@@ -11,7 +11,7 @@ import cds from '@sap/cds';
 import { describe, it } from 'node:test';
 
 const api = cds.test(__dirname + '/..');
-const { GET, POST, expect } = api;
+const { POST, expect } = api;
 
 // Authenticate all requests as alice (dummy auth — matches other test files).
 (api as unknown as { defaults: { auth: { username: string; password: string } } }).defaults.auth = {
@@ -184,12 +184,11 @@ describe('AdminService — validation & error paths', () => {
     const res = await attempt(
       POST(`/admin/Responses(${response.ID})/AdminService.addErrorVariant`, { statusCode: 999 }),
     );
-    // Must not be a 5xx.
-    expect(res.status).to.be.lessThan(500);
-    // If accepted (2xx), the returned row carries statusCode 999.
-    if (res.status < 300) {
-      expect((res.data as { statusCode: number }).statusCode).to.equal(999);
-    }
+    // Deterministic contract: onAddErrorVariant accepts the code as-is
+    // (Number(999) || 500 === 999), inserts a new Response row and returns it with
+    // statusCode 999 and a 200. Pin exactly that — no `if (status<300)` escape hatch.
+    expect(res.status).to.equal(200);
+    expect((res.data as { statusCode: number }).statusCode).to.equal(999);
   });
 
   // ── 13. moveUp on a non-existent Response ID → 404 ───────────────────────────
@@ -210,42 +209,10 @@ describe('AdminService — validation & error paths', () => {
     expect(res.status).to.equal(404);
   });
 
-  // ── 15. authentication: dummy auth injects a privileged user for every request.
-  //   We verify the service properly enforces auth by confirming that requests
-  //   made WITH valid credentials always succeed (positive control), and that
-  //   temporarily removing credentials in the test client does NOT open a hole
-  //   when the underlying auth middleware rejects (which it cannot with dummy auth
-  //   — dummy always passes, so unauthenticated 401 is not testable in this
-  //   environment). Instead we assert the CDS service config declares
-  //   `requires: 'authenticated-user'` by checking the service metadata.
-  it('AdminService requires authenticated-user: Projects is accessible with auth', async () => {
-    // Positive control — with credentials, Projects endpoint responds 200.
-    const res = await attempt(GET('/admin/Projects'));
-    expect(res.status).to.equal(200);
-    expect((res.data as { value: unknown[] }).value).to.be.an('array');
-  });
-
-  // ── 16. auth: clearing credentials in test client and restoring works correctly ─
-  //   In development (dummy auth) every request is treated as authenticated.
-  //   This test saves/clears/restores `defaults.auth` and confirms the endpoint
-  //   still returns 2xx (dummy never issues 401), AND that auth is fully restored
-  //   for subsequent tests.
-  it('auth defaults can be cleared and restored without breaking the test session', async () => {
-    const defaults = (api as unknown as { defaults: { auth?: unknown } }).defaults;
-    const saved = defaults.auth;
-    defaults.auth = undefined;
-    let status1: number;
-    try {
-      const res = await attempt(GET('/admin/Projects'));
-      status1 = res.status;
-    } finally {
-      defaults.auth = saved;
-    }
-    // Dummy auth → 200 even without credentials (dev mode).
-    // This verifies the save/restore cycle works without crashing.
-    expect(status1!).to.be.lessThan(500);
-    // After restoring, authenticated call must still work.
-    const res2 = await attempt(GET('/admin/Projects'));
-    expect(res2.status).to.equal(200);
-  });
+  // NOTE: the former auth tests 15 & 16 were removed. They documented in their own
+  // bodies that dummy auth "cannot" issue a 401, then merely asserted status<500 /
+  // a 200 with credentials — positive controls with zero regression value (no
+  // authorization regression could have made them fail). A real auth-enforcement
+  // test would need `auth: 'mocked'` + a role-less user, which is out of scope for
+  // this shared dummy-auth cds.test instance.
 });

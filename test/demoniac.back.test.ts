@@ -7,7 +7,7 @@
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtemp, rm } from 'node:fs/promises';
+import { mkdtemp, rm, stat } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import YAML from 'yaml';
@@ -61,7 +61,10 @@ async function runOp(seed: number, r: Rng): Promise<void> {
       children[children.length - 1].emit('exit');
       await tick(3);
       assert.equal(children.length, before, w('stray exit after stop spawned a child'));
-      assert.ok(children[0].killed || sup.state === 'stopped', w('stop did not kill'));
+      // stop() must have actually SIGTERM'd the current (last) child — assert the
+      // kill directly, not "killed OR already-stopped" (state is stopped by L59,
+      // which made the disjunction trivially true and unable to catch a missed kill).
+      assert.equal(children[children.length - 1].killed, true, w('stop did not kill the live child'));
       break;
     }
     // ── YAML: round-trip + determinism + alias bomb ───────────────────────
@@ -145,20 +148,51 @@ async function runOp(seed: number, r: Rng): Promise<void> {
     case 'cw': {
       const root = await mkdtemp(join(tmpdir(), 'demon-cw-'));
       try {
-        const services: ServiceConfigInput[] = [];
+        // A unique sentinel name that, if traversal succeeded, would materialise
+        // as a sibling of `root` (i.e. OUTSIDE root). walkFiles(root) could never
+        // observe it — so the escape is checked by a NEGATIVE stat on the absolute
+        // target, the way maniac E2 does (../../../../tmp/PWNED).
+        const sentinel = `demon-pwned-${seed}`;
+        const escapeTarget = join(root, '..', sentinel); // resolves outside root
+
+        // One deterministically-SAFE service so we can positively assert its dir.
+        const safeSlug = `safe-${seed}`;
+        const safeBuilt = buildConfigFromModel('/m/safe', randomEndpoints(r) as EndpointRow[]);
+        const services: ServiceConfigInput[] = [
+          { slug: safeSlug, config: safeBuilt.config, files: safeBuilt.files },
+        ];
+        // One service whose response file deterministically tries to traverse out
+        // of root to the sentinel — writeServiceConfig MUST reject it (→ `failed`),
+        // and the sentinel MUST NOT appear on disk.
+        const evilBuilt = buildConfigFromModel('/m/evil', randomEndpoints(r) as EndpointRow[]);
+        services.push({
+          slug: `evil-${seed}`,
+          config: evilBuilt.config,
+          files: [...evilBuilt.files, { path: `../${sentinel}`, content: 'x' }],
+        });
+        // Plus the existing fuzzed mix of nasty slugs / files.
         const nS = int(r, 1, 4);
         for (let s = 0; s < nS; s += 1) {
-          const slug = pick(r, [`safe-${seed}-${s}`, '../escape', `a/../../b`, nastyString(r, 8), `ok${s}`, '..']);
+          const slug = pick(r, ['../escape', `a/../../b`, nastyString(r, 8), `ok${s}`, '..']);
           const built = buildConfigFromModel(`/m/${s}`, randomEndpoints(r) as EndpointRow[]);
           const files = [...built.files];
           if (chance(r, 0.3)) files.push({ path: pick(r, ['../../evil', 'x/../../../y', '/abs/p']), content: 'x' });
           services.push({ slug, config: built.config, files });
         }
         const result = await regenerateConfigDir(root, services);
+
+        // TRUE escape check: the traversal sentinel must NOT exist outside root.
+        await assert.rejects(stat(escapeTarget), w(`FILE ESCAPED ROOT to ${escapeTarget}`));
+        // Belt-and-braces: every listed file is still under root (kept, but it is
+        // the negative stat above that actually pins the no-traversal invariant).
         const onDisk = await walkFiles(root);
         for (const f of onDisk) assert.ok(isUnder(root, f), w(`FILE ESCAPED ROOT: ${f}`));
+        // The traversing "evil" service must have been rejected, not silently written.
+        assert.ok(result.failed.some((f) => f.slug === `evil-${seed}`), w('traversal not rejected'));
         assert.equal(result.written.length + result.failed.length, services.length, w('written+failed≠total'));
-        // a clearly-safe slug must have produced its dir
+        // The clearly-safe slug must have produced its dir.
+        assert.ok(result.written.includes(safeSlug), w('safe slug not written'));
+        await assert.doesNotReject(stat(join(root, safeSlug)), w('safe service dir missing'));
         break;
       } finally {
         await rm(root, { recursive: true, force: true });
