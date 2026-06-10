@@ -5,7 +5,7 @@ node_modules/
 @cds-models/
 gen/
 *.db
-*.sqlite
+*.sqlite*
 
 # Build output
 dist/
@@ -14,7 +14,16 @@ app/admin/dist/
 # Generated Imposter config-dir (DB is the source of truth)
 .imposter-config/
 
+# Staged embedded engine runtime (JRE + jar; downloaded by deploy.sh)
+.imposter-runtime/
+
 # Logs & misc
 *.log
 .DS_Store
 .env
+
+# Local agent/editor tooling
+.claude/
+
+# Large local spec corpus — referenced by no code; lives outside the repo (see doc/state.md)
+test/sample/

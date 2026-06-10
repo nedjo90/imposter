@@ -9,3 +9,12 @@ deploy/imposter/jre
 deploy/imposter/engine
 deploy/controlplane-lite/node_modules
 test
+# Never push the engine API-key secret into the CF droplet
+deploy/.imposter_api_key
+# Local DB state (incl. WAL/SHM) — the droplet uses its own
+*.sqlite*
+# Generated config-dir (rebuilt from the DB at boot)
+.imposter-config
+# Review docs & CI config not needed at runtime
+doc
+.github
