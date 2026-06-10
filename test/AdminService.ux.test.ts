@@ -1,4 +1,6 @@
 import cds from '@sap/cds';
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
 import { describe, it, before } from 'node:test';
 import { ensureStubDataPlane } from './dataplane-stub.js';
 import { bootConfigDir } from './helpers/cds-boot.js';
@@ -175,6 +177,35 @@ describe('AdminService — UX features (U28 actions, U04 counts, U05/U22 critica
     expect(after.deployable).to.equal(true);
     expect(after.deployableText).to.equal('Ready to deploy');
     expect(after.deployableCriticality).to.equal(3);
+  });
+
+  it('Vague 3.4: Services expose protocol-aware editorSource / editorLanguage / previewSpec', async () => {
+    const project = (await POST('/admin/Projects', { name: 'EditorSrc' })).data as Row;
+    const select = '$select=editorSource,editorLanguage,previewSpec';
+
+    // REST → editorSource = spec (JSON), previewSpec = spec, language = json.
+    const restSpec = '{"openapi":"3.0.0","info":{"title":"R","version":"1"},"paths":{}}';
+    const rest = (await POST('/admin/Services', { name: 'rest svc', protocol: 'rest', spec: restSpec, project_ID: project.ID })).data as Row;
+    const r = (await GET(`/admin/Services(${rest.ID})?${select}`)).data as { editorSource: string; editorLanguage: string; previewSpec: string };
+    expect(r.editorSource).to.equal(restSpec);
+    expect(r.editorLanguage).to.equal('json');
+    expect(r.previewSpec).to.equal(restSpec);
+
+    // SOAP → editorSource = wsdl (XML); previewSpec = WSDL→OpenAPI (server-side).
+    const wsdl = readFileSync(path.join(process.cwd(), 'test/engine/fixtures/mocks/bank.wsdl'), 'utf8');
+    const soap = (await POST('/admin/Services', { name: 'soap svc', protocol: 'soap', wsdl, project_ID: project.ID })).data as Row;
+    const s = (await GET(`/admin/Services(${soap.ID})?${select}`)).data as { editorSource: string; editorLanguage: string; previewSpec: string };
+    expect(s.editorSource).to.equal(wsdl);
+    expect(s.editorLanguage).to.equal('xml');
+    expect((JSON.parse(s.previewSpec) as { openapi?: string }).openapi).to.be.a('string'); // converted Swagger doc
+
+    // OData → editorSource = edmx (XML); previewSpec empty (no Swagger for EDMX).
+    const edmx = '<?xml version="1.0"?><edmx:Edmx xmlns:edmx="http://docs.oasis-open.org/odata/ns/edmx"/>';
+    const odata = (await POST('/admin/Services', { name: 'odata svc', protocol: 'odata', edmx, project_ID: project.ID })).data as Row;
+    const o = (await GET(`/admin/Services(${odata.ID})?${select}`)).data as { editorSource: string; editorLanguage: string; previewSpec: string };
+    expect(o.editorSource).to.equal(edmx);
+    expect(o.editorLanguage).to.equal('xml');
+    expect(o.previewSpec).to.equal('');
   });
 
   it('U05/U22: Responses expose statusCriticality and delayCriticality virtuals', async () => {

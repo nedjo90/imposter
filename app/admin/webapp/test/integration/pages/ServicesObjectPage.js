@@ -46,6 +46,27 @@ sap.ui.define([
                     },
                     errorMessage: 'The API reference section was not found'
                 });
+            },
+            // Vague 3.4 — the editor is now protocol-aware via {editorLanguage}; the
+            // seeded Pet Store service is REST, so the editor binds language "json"
+            // (no formatter hack). The Apply action is surfaced in the section toolbar.
+            iSeeTheProtocolAwareEditor: function () {
+                return this.waitFor({
+                    controlType: 'imposter.lab.admin.ext.control.CodeEditor',
+                    matchers: new Properties({ language: 'json' }),
+                    success: function () {
+                        Opa5.assert.ok(true, 'The REST service editor binds editorLanguage=json');
+                        this.waitFor({
+                            controlType: 'sap.m.Button',
+                            matchers: new Properties({ text: 'Apply changes' }),
+                            success: function () {
+                                Opa5.assert.ok(true, 'The "Apply changes" action is present in the API section');
+                            },
+                            errorMessage: 'The "Apply changes" button was not found'
+                        });
+                    },
+                    errorMessage: 'The protocol-aware (json) CodeEditor was not found'
+                });
             }
         }
     };

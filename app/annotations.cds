@@ -177,7 +177,15 @@ extend projection AdminService.Services with {
   virtual null as deployable            : Boolean @Core.Computed,
   virtual null as deployableText        : String  @title: 'Deployable' @Core.Computed,
   virtual null as deployableCriticality : Integer @Core.Computed,
-  virtual null as coverage              : Integer @title: 'Coverage' @Core.Computed  // U36
+  virtual null as coverage              : Integer @title: 'Coverage' @Core.Computed,  // U36
+  // Vague 3.4 — protocol-aware editor source: the CodeEditor binds {editorSource}
+  // (= spec | wsdl | edmx) and {editorLanguage} (= json | xml) directly, instead of
+  // the old core:require formatter hack. Populated in the after('READ') handler.
+  virtual null as editorSource          : LargeString @Core.Computed,
+  virtual null as editorLanguage        : String      @Core.Computed,
+  // Swagger preview source for the ApiExplorer: REST = spec; SOAP = WSDL→OpenAPI
+  // (converted server-side at READ); OData = '' (no Swagger for EDMX).
+  virtual null as previewSpec           : LargeString @Core.Computed
 }
 
 //

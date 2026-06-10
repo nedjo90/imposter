@@ -37,6 +37,10 @@ sap.ui.define([
             Then.onTheServicesObjectPage.iSeeTheApiReferenceSection();
         });
 
+        opaTest("J7: the editor is protocol-aware (REST → json) with an Apply action", function (Given, When, Then) {
+            Then.onTheServicesObjectPage.iSeeTheProtocolAwareEditor();
+        });
+
         opaTest("Teardown", function (Given, When, Then) {
             Given.iTearDownMyApp();
         });

@@ -4,12 +4,10 @@
     xmlns:l="sap.ui.layout"
     xmlns:editor="imposter.lab.admin.ext.control">
     <VBox width="100%">
-        <!-- Invisible trigger: the formatter runs once the protocol is known and
-             rewires the editor/viewer for SOAP (WSDL→XML + live Swagger) / OData. -->
-        <Text
-            visible="false"
-            core:require="{ ApiSection: 'imposter/lab/admin/ext/fragment/ApiSection' }"
-            text="{ path: 'protocol', formatter: 'ApiSection.wireProtocol' }"/>
+        <!-- Vague 3.4 — the editor binds the protocol-aware computed source/language
+             ({editorSource} = spec|wsdl|edmx, {editorLanguage} = json|xml) and the
+             Swagger viewer binds {previewSpec} (REST spec or WSDL→OpenAPI). No more
+             formatter-on-hidden-Text hack. -->
         <OverflowToolbar>
             <SegmentedButton
                 core:require="{ ApiSection: 'imposter/lab/admin/ext/fragment/ApiSection' }"
@@ -30,12 +28,12 @@
                 press="ApiSection.onApplySpec"/>
         </OverflowToolbar>
         <l:Splitter orientation="Horizontal" height="calc(100vh - 14rem)" width="100%">
-            <editor:CodeEditor value="{spec}" editable="true" language="json" height="100%">
+            <editor:CodeEditor value="{ path: 'editorSource', mode: 'TwoWay' }" editable="true" language="{editorLanguage}" height="100%">
                 <editor:layoutData>
                     <l:SplitterLayoutData size="55%"/>
                 </editor:layoutData>
             </editor:CodeEditor>
-            <editor:ApiExplorer spec="{spec}" height="100%">
+            <editor:ApiExplorer spec="{previewSpec}" height="100%">
                 <editor:layoutData>
                     <l:SplitterLayoutData size="45%"/>
                 </editor:layoutData>

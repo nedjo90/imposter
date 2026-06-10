@@ -340,13 +340,15 @@ export default class AdminService extends cds.ApplicationService {
   }
 
   private async afterReadServices(rows: unknown): Promise<void> {
-    const { Endpoints, Responses, ConfigVersions } = this.entities;
+    const { Services, Endpoints, Responses, ConfigVersions } = this.entities;
     const list = Array.isArray(rows) ? rows : [rows];
     for (const row of list) {
       const s = row as {
         ID?: string; status?: string; statusCriticality?: number;
         endpointCount?: number; responseCount?: number; currentRevision?: number;
         deployable?: boolean; deployableText?: string; deployableCriticality?: number;
+        protocol?: string; spec?: string; wsdl?: string; edmx?: string;
+        editorSource?: string; editorLanguage?: string; previewSpec?: string;
       };
       if (!s?.ID) continue;
       s.statusCriticality = statusCriticalityOf(s.status);
@@ -366,6 +368,46 @@ export default class AdminService extends cds.ApplicationService {
       const epc = s.endpointCount ?? 0;
       const rsp = s.responseCount ?? 0;
       (s as { coverage?: number }).coverage = epc > 0 ? Math.min(100, Math.round((rsp / epc) * 100)) : 0;
+
+      // Vague 3.4 — protocol-aware editor source/language. The CodeEditor binds
+      // {editorSource}/{editorLanguage} directly (replacing the old wireProtocol
+      // formatter hack), so SOAP edits the WSDL and OData the EDMX, in XML.
+      // The protocol/spec/wsdl/edmx columns may not have been $select-ed by the
+      // client (e.g. a row fetched only for {editorSource}), so read them when missing.
+      let { protocol, spec, wsdl, edmx } = s;
+      if (protocol === undefined || spec === undefined || wsdl === undefined || edmx === undefined) {
+        const src = (await SELECT.one.from(Services).where({ ID: s.ID }).columns('protocol', 'spec', 'wsdl', 'edmx')) as
+          | { protocol?: string; spec?: string; wsdl?: string; edmx?: string }
+          | null;
+        protocol ??= src?.protocol;
+        spec ??= src?.spec;
+        wsdl ??= src?.wsdl;
+        edmx ??= src?.edmx;
+      }
+      if (protocol === 'soap') {
+        s.editorSource = wsdl ?? '';
+        s.editorLanguage = 'xml';
+        // Swagger preview: convert the WSDL → OpenAPI server-side (pure). Replaces
+        // the old client-side debounced conversion driven by the formatter hack.
+        s.previewSpec = wsdl ? this.safeWsdlToOpenApi(wsdl) : '';
+      } else if (protocol === 'odata') {
+        s.editorSource = edmx ?? '';
+        s.editorLanguage = 'xml';
+        s.previewSpec = ''; // no Swagger for EDMX
+      } else {
+        s.editorSource = spec ?? '';
+        s.editorLanguage = 'json';
+        s.previewSpec = spec ?? '';
+      }
+    }
+  }
+
+  /** WSDL → OpenAPI for the Swagger preview, never throwing (returns a stub on failure). */
+  private safeWsdlToOpenApi(wsdl: string): string {
+    try {
+      return JSON.stringify(wsdlToOpenApi(wsdl));
+    } catch {
+      return JSON.stringify({ openapi: '3.0.0', info: { title: 'Invalid WSDL', version: '1.0.0' }, paths: {} });
     }
   }
 
@@ -1067,11 +1109,7 @@ export default class AdminService extends cds.ApplicationService {
   private onConvertWsdlToOpenApi(req: cds.Request): string {
     const { wsdl } = req.data as { wsdl?: string };
     if (!wsdl) return '{}';
-    try {
-      return JSON.stringify(wsdlToOpenApi(wsdl));
-    } catch {
-      return JSON.stringify({ openapi: '3.0.0', info: { title: 'Invalid WSDL', version: '1.0.0' }, paths: {} });
-    }
+    return this.safeWsdlToOpenApi(wsdl);
   }
 
   /** Ensure the project slug is unique by appending -2, -3, … if needed. */
