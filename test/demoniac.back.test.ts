@@ -1,9 +1,11 @@
 /**
  * DEMONIAC (back) — ~140 seeded property/fuzz cases across EVERY back module,
- * including ones the maniac/monkey passes barely touched: the supervisor state
- * machine, YAML (round-trip + alias bomb), error-templates (exhaustive), CSN
- * row synthesis, detector stability, round-trip/idempotence, and a physical
- * "nothing escapes the config root" walk of the FS sink.
+ * including ones the maniac/monkey passes barely touched: YAML (round-trip +
+ * alias bomb), error-templates (exhaustive), CSN row synthesis, detector
+ * stability, round-trip/idempotence, and a physical "nothing escapes the config
+ * root" walk of the FS sink. (The supervisor state-machine fuzz moved into
+ * test/engine-controller.test.ts when supervision was ported into the real
+ * EngineController and the dead ImposterSupervisor was deleted.)
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -19,54 +21,21 @@ import { detectSpecKind } from '../srv/lib/detect.js';
 import { toImposterYaml, loadSpec } from '../srv/lib/imposter-yaml.js';
 import { synthesizeRows } from '../srv/lib/odata-mock.js';
 import { errorBody, errorContentType, errorMatchRule, REASONS } from '../srv/lib/error-templates.js';
-import { ImposterSupervisor, type SupervisorState } from '../srv/lib/supervisor.js';
 import { regenerateConfigDir, type ServiceConfigInput } from '../srv/lib/config-writer.js';
 import {
   rng, int, pick, chance, nastyString, randomSpec, randomEndpoints, randomWsdl, randomContent,
   type Rng,
 } from './monkey-lib.js';
 import {
-  randomElements, fakeSpawner, tick, walkFiles, isUnder, yamlBomb,
+  randomElements, walkFiles, isUnder, yamlBomb,
 } from './demoniac-lib.js';
 import type { OpenApiSpec } from '../srv/lib/types.js';
 
-const VALID_STATES: SupervisorState[] = ['starting', 'running', 'restarting', 'stopped', 'failed'];
-const OPS = ['sup', 'yaml', 'errtpl', 'synth', 'detect', 'rt', 'cw', 'cw', 'wsdl2oa'] as const;
+const OPS = ['yaml', 'errtpl', 'synth', 'detect', 'rt', 'cw', 'cw', 'wsdl2oa'] as const;
 
 async function runOp(seed: number, r: Rng): Promise<void> {
   const w = (m: string): string => `[seed ${seed}] ${m}`;
   switch (pick(r, OPS)) {
-    // ── supervisor state machine ──────────────────────────────────────────
-    case 'sup': {
-      const maxRestarts = int(r, 0, 5);
-      const { spawn, children } = fakeSpawner();
-      const sup = new ImposterSupervisor({ command: 'imposter', args: [], spawn, maxRestarts, backoffMs: 0 });
-      sup.start();
-      assert.equal(sup.state, 'running', w('start→running'));
-      assert.equal(children.length, 1, w('one child on start'));
-      const crashes = int(r, 0, maxRestarts + 2);
-      for (let k = 0; k < crashes; k += 1) {
-        children[children.length - 1].emit('exit');
-        await tick(3);
-      }
-      assert.ok(VALID_STATES.includes(sup.state), w(`bad state ${sup.state}`));
-      assert.ok(sup.restarts <= maxRestarts, w(`restarts ${sup.restarts} > max ${maxRestarts}`));
-      const expectChildren = crashes <= maxRestarts ? crashes + 1 : maxRestarts + 1;
-      assert.equal(children.length, expectChildren, w(`children ${children.length}≠${expectChildren}`));
-      assert.equal(sup.state, crashes > maxRestarts ? 'failed' : 'running', w('terminal state'));
-      // stop is terminal & idempotent: a stray exit must never spawn again
-      sup.stop();
-      assert.equal(sup.state, 'stopped', w('stop→stopped'));
-      const before = children.length;
-      children[children.length - 1].emit('exit');
-      await tick(3);
-      assert.equal(children.length, before, w('stray exit after stop spawned a child'));
-      // stop() must have actually SIGTERM'd the current (last) child — assert the
-      // kill directly, not "killed OR already-stopped" (state is stopped by L59,
-      // which made the disjunction trivially true and unable to catch a missed kill).
-      assert.equal(children[children.length - 1].killed, true, w('stop did not kill the live child'));
-      break;
-    }
     // ── YAML: round-trip + determinism + alias bomb ───────────────────────
     case 'yaml': {
       const spec = randomSpec(r) as OpenApiSpec;

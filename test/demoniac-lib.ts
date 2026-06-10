@@ -2,8 +2,6 @@
  * Extra generators for the demoniac batteries — builds on monkey-lib primitives.
  * NOT a test file (runner glob ignores it).
  */
-import { EventEmitter } from 'node:events';
-import type { ChildProcess } from 'node:child_process';
 import { readdir, stat } from 'node:fs/promises';
 import { join, resolve, sep } from 'node:path';
 import { int, pick, chance, type Rng } from './monkey-lib.js';
@@ -41,29 +39,6 @@ export function randomSimpleCsn(r: Rng, ns = 'mock'): CsnLike {
   }
   return { definitions: defs };
 }
-
-// ─── fake child process / spawner for the supervisor ─────────────────────────
-export class FakeChild extends EventEmitter {
-  killed = false;
-  signal?: string;
-  kill(sig?: string): boolean {
-    this.killed = true;
-    this.signal = sig;
-    return true;
-  }
-}
-export function fakeSpawner(): { spawn: (c: string, a: string[]) => ChildProcess; children: FakeChild[] } {
-  const children: FakeChild[] = [];
-  return {
-    children,
-    spawn: () => {
-      const c = new FakeChild();
-      children.push(c);
-      return c as unknown as ChildProcess;
-    },
-  };
-}
-export const tick = (ms = 0): Promise<void> => new Promise((r) => setTimeout(r, ms));
 
 // ─── recursively list every file under a dir (to assert containment) ─────────
 export async function walkFiles(dir: string): Promise<string[]> {
