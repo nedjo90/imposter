@@ -4,6 +4,7 @@ import path from 'node:path';
 import type { Request, Response } from 'express';
 import { proxyToImposter } from './lib/imposter-proxy.js';
 import { findEngineRuntime, EngineController, setEngine, getEngine } from './lib/engine-controller.js';
+import { getOdataRegistry } from './lib/odata-mount.js';
 import type { DeployedConfig } from './admin-service.js';
 
 /**
@@ -26,6 +27,24 @@ const IMPOSTER_API_KEY = process.env.IMPOSTER_API_KEY;
 const EMBED_ENGINE = process.env.IMPOSTER_EMBEDDED !== 'false' && !process.env.IMPOSTER_URL;
 const CONFIG_ROOT = process.env.IMPOSTER_CONFIG_DIR ?? path.join(cds.root, '.imposter-config');
 const ENGINE_PORT = Number(process.env.IMPOSTER_ENGINE_PORT ?? 8082);
+
+// Mount the generic OData provider (Vague 2.2). OData mocks are served by THIS
+// CAP process (Imposter has no OData plugin), under the canonical `/od/<slug>`
+// path. The dispatcher is installed at bootstrap; here — once the AdminService
+// is served and the DB (source of truth) is reachable — we (re)build a mock
+// store from every non-draft OData service's persisted CSN and mount it. This is
+// the OData analogue of regenerateAllConfigs/reconcileDeployed, and runs
+// regardless of the embedded-engine toggle (OData never goes through Imposter).
+cds.on('served', async () => {
+  const admin = cds.services.AdminService as unknown as {
+    mountOdataServices?: () => Promise<void>;
+  };
+  try {
+    await admin.mountOdataServices?.();
+  } catch (err) {
+    cds.log('odata-mock').error('OData mount from DB failed at boot', err);
+  }
+});
 
 cds.on('served', async () => {
   if (!EMBED_ENGINE) return;
@@ -94,6 +113,12 @@ cds.on('bootstrap', (app) => {
   app.get('/healthz', (_req: Request, res: Response) => {
     res.status(200).json({ status: 'ok', dataPlane: process.env.IMPOSTER_URL ?? null, embedded: EMBED_ENGINE });
   });
+
+  // Install the `/od/:slug/**` OData dispatcher once. Per-service routers are
+  // swapped into the registry at `served` (boot) and on deploy/import; until a
+  // slug is mounted the dispatcher falls through (404), so this never shadows
+  // other routes. Mounted at bootstrap so the route exists before the engine.
+  getOdataRegistry().install(app);
 
   // Serve the built Fiori app statically. In dev, cds-plugin-ui5 mounts and
   // transpiles /admin-ui live; that plugin is dev-only, so for a production

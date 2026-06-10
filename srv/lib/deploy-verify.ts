@@ -77,3 +77,54 @@ export async function verifyDataPlane(
   }
   return { ok: false, reason: lastReason };
 }
+
+/** Address of a listening HTTP server, as exposed by Node's `net.Server`. */
+interface ServerAddress {
+  address(): { port: number } | string | null;
+}
+
+/**
+ * Honest verification for an OData mock. Unlike REST/SOAP — served by the
+ * separate Imposter data-plane — an OData mock is served IN-PROCESS by this CAP
+ * app (Imposter has no OData plugin). So `live` is proven by hitting THIS app's
+ * own listening port at `/od/<slug>/$metadata`: a 200 means the mounted route
+ * really answers; 404 means it isn't mounted. Falls back to the in-process
+ * `mounted` predicate when the server's port can't be resolved (e.g. before it
+ * is listening), so a freshly-mounted mock is never falsely judged dead.
+ */
+export async function verifyOdataRoute(
+  server: ServerAddress | undefined,
+  slug: string,
+  mounted: boolean,
+  opts: Pick<VerifyOptions, 'fetchImpl' | 'retries' | 'delayMs' | 'timeoutMs'> = {},
+): Promise<VerifyResult> {
+  if (!mounted) return { ok: false, reason: `OData mock '${slug}' is not mounted` };
+  const addr = server?.address();
+  const port = typeof addr === 'object' && addr ? addr.port : undefined;
+  // No reachable port (not yet listening) — trust the in-process mount, which we
+  // just confirmed is present. The mount itself proves the route is wired.
+  if (!port) return { ok: true };
+
+  const f = opts.fetchImpl ?? fetch;
+  const retries = opts.retries ?? 3;
+  const delayMs = opts.delayMs ?? 250;
+  const timeoutMs = opts.timeoutMs ?? 2000;
+  const url = `http://127.0.0.1:${port}/od/${slug}/$metadata`;
+
+  let lastReason = `OData route did not answer at ${url}`;
+  for (let attempt = 0; attempt < retries; attempt += 1) {
+    const ctrl = new AbortController();
+    const t = setTimeout(() => ctrl.abort(), timeoutMs);
+    try {
+      const res = await f(url, { method: 'GET', signal: ctrl.signal });
+      clearTimeout(t);
+      if (res.status < 500 && res.status !== 404) return { ok: true };
+      lastReason = `OData route returned ${res.status} for ${url} (not mounted / serving)`;
+    } catch (err) {
+      clearTimeout(t);
+      lastReason = `OData route unreachable at ${url}: ${(err as Error).message}`;
+    }
+    if (attempt < retries - 1) await sleep(delayMs);
+  }
+  return { ok: false, reason: lastReason };
+}

@@ -59,6 +59,16 @@ le **reconstruit depuis la DB** :
 Câblé dans `srv/server.ts` (`cds.on('served')`, uniquement quand le moteur embarqué tourne).
 Tests : `test/deploy.reload.test.ts`.
 
+**OData (Vague 2.2)** — Imposter n'a pas de plugin OData : un mock OData est servi **par le
+process CAP lui-même**, sous le chemin canonique **`/od/<slug>`** (distinct de `/m/**`, réservé
+au proxy Imposter). Au boot, `AdminService.mountOdataServices()` rebâtit pour chaque service OData
+non-`draft` un store SQLite mémoire jetable depuis le CSN persisté (`createMockStore`,
+`odata-mock.ts`) et **monte** la route (`srv/lib/odata-mount.ts` : document de service, `$metadata`
+compilé via `cds.compile.to.edmx`, GET de collection délégué au store pour `$top/$skip/$filter…`).
+Le deploy (re)monte + dispose l'ancien store (invalidation sur changement de modèle), la suppression
+du service démonte la route, et `verifyOdataRoute` sonde la route locale `/od/<slug>/$metadata` pour
+un `live` **honnête**. Tests : `test/odata-mount.test.ts`.
+
 ## 5. Déploiement
 
 - **Docker (recommandé)** — une image OCI (CAP + JRE + jar + UI). Construite avec **buildah**
@@ -115,11 +125,12 @@ Tests : `test/deploy.reload.test.ts`.
 ```
 db/schema.cds                      modèle (Projects/Services/Endpoints/Responses/ConfigVersions)
 srv/admin-service.ts               service CAP + actions + regenerateAllConfigs/reconcileDeployed
-srv/server.ts                      bootstrap : /m proxy, /healthz, moteur embarqué, reload-au-boot
+srv/server.ts                      bootstrap : /m proxy, /od OData, /healthz, moteur embarqué, reload-au-boot
 srv/lib/engine-controller.ts       cycle de vie du moteur Imposter (JVM enfant)
 srv/lib/config-writer.ts           écriture atomique + regenerateConfigDir (DB → config-dir)
-srv/lib/deploy-verify.ts           sonde data-plane (live/error)
+srv/lib/deploy-verify.ts           sonde data-plane REST/SOAP + route OData locale (live/error)
 srv/lib/odata-mock.ts              provider OData générique (store SQLite mémoire jetable)
+srv/lib/odata-mount.ts             montage des mocks OData sous /od/<slug> (registry + invalidation)
 Dockerfile · docker-compose.yml    image unique + stack portable
 deploy/docker/                     manifest CF docker + README buildah
 ```

@@ -6,10 +6,11 @@ import type { EndpointRow } from './lib/model-to-imposter.js';
 import { toImposterYaml, loadSpec } from './lib/imposter-yaml.js';
 import { openapiToImposter } from './lib/openapi-to-imposter.js';
 import { writeServiceConfig, regenerateConfigDir, type ServiceConfigInput } from './lib/config-writer.js';
-import { verifyDataPlane } from './lib/deploy-verify.js';
+import { verifyDataPlane, verifyOdataRoute } from './lib/deploy-verify.js';
 import { getEngine } from './lib/engine-controller.js';
 import { importEdmx as edmxToCsn, entitiesOf } from './lib/edmx.js';
 import type { CsnLike } from './lib/edmx.js';
+import { getOdataRegistry } from './lib/odata-mount.js';
 import { detectSpecKind } from './lib/detect.js';
 import { errorBody, errorContentType, errorMatchRule } from './lib/error-templates.js';
 import { parseWsdl, wsdlToOpenApi } from './lib/wsdl-to-openapi.js';
@@ -42,6 +43,7 @@ interface ServiceRow {
   statusCriticality?: number;
   protocol?: string | null;
   wsdl?: string | null;
+  csn?: string | null;
 }
 
 /** Build the Imposter config for a service, branching REST vs SOAP. */
@@ -159,6 +161,14 @@ export default class AdminService extends cds.ApplicationService {
         .columns('priority')) as Array<{ priority?: number | null }>;
       const max = siblings.reduce((m, s) => Math.max(m, s.priority ?? 0), -1);
       data.priority = max + 1;
+    });
+
+    // Invalidation: when an OData service is removed, dispose its mock store and
+    // unmount the /od/<slug> route so a deleted model is never served stale.
+    this.before('DELETE', Services, async (req) => {
+      const ID = keyOf(req);
+      const svc = (await SELECT.one.from(Services, ID).columns('name', 'protocol')) as ServiceRow | null;
+      if (svc?.protocol === 'odata') await getOdataRegistry().unmount(serviceSlug(svc.name));
     });
 
     this.on('generateConfig', Services, (req) => this.onGenerateConfig(req));
@@ -445,21 +455,33 @@ export default class AdminService extends cds.ApplicationService {
     await UPDATE.entity(Services, ID).with({ status: 'deploying' });
 
     try {
-      const endpoints = await this.readEndpoints(ID);
       const slug = serviceSlug(service.name);
-      const { config, files } = buildServiceConfig(slug, service, endpoints);
-      await writeServiceConfig(CONFIG_ROOT, { slug, config, files });
 
-      // 1b. If we own an embedded engine, restart it so it loads the new config
-      //     (Imposter has no hot-reload). A separate/external data-plane is the
-      //     operator's responsibility.
-      await getEngine()?.reload();
+      // 1a. OData mocks are served by THIS CAP process (Imposter has no OData
+      //     plugin), not the Imposter data-plane: (re)build the in-memory store
+      //     from the persisted CSN, mount it under /od/<slug>, and verify the
+      //     local route really answers before claiming `live`. (Vague 2.2)
+      if (service.protocol === 'odata') {
+        const verdict = await this.deployOdata(ID, slug, service.csn);
+        if (!verdict.ok) {
+          req.info(`OData model mounted, but the route is not live: ${verdict.reason}`);
+        }
+      } else {
+        const endpoints = await this.readEndpoints(ID);
+        const { config, files } = buildServiceConfig(slug, service, endpoints);
+        await writeServiceConfig(CONFIG_ROOT, { slug, config, files });
 
-      // 2. Verify the data-plane really serves the mock before claiming `live`,
-      //    then persist live|error (logic shared with the boot-time reconcile path).
-      const verdict = await this.verifyAndMark(ID, slug, config, service.basePath);
-      if (!verdict.ok) {
-        req.info(`Config written, but the mock is not live: ${verdict.reason}`);
+        // 1b. If we own an embedded engine, restart it so it loads the new config
+        //     (Imposter has no hot-reload). A separate/external data-plane is the
+        //     operator's responsibility.
+        await getEngine()?.reload();
+
+        // 2. Verify the data-plane really serves the mock before claiming `live`,
+        //    then persist live|error (logic shared with the boot-time reconcile path).
+        const verdict = await this.verifyAndMark(ID, slug, config, service.basePath);
+        if (!verdict.ok) {
+          req.info(`Config written, but the mock is not live: ${verdict.reason}`);
+        }
       }
     } catch (err) {
       // A failure mid-deploy must not leave the service wedged in `deploying`
@@ -489,6 +511,65 @@ export default class AdminService extends cds.ApplicationService {
     const verdict = await verifyDataPlane(process.env.IMPOSTER_URL, path, { method, expectedStatus });
     await UPDATE.entity(this.entities.Services, ID).with({ status: verdict.ok ? 'live' : 'error' });
     return verdict;
+  }
+
+  /** The address of this CAP app's HTTP server, for in-process OData probing. */
+  private serverAddress(): { address(): { port: number } | string | null } | undefined {
+    return (cds as unknown as { app?: { server?: { address(): { port: number } | string | null } } }).app?.server;
+  }
+
+  /**
+   * (Re)mount the generic OData provider for a service from its persisted CSN,
+   * then prove the local /od/<slug> route really answers before persisting
+   * live|error. Shared by deploy() and the boot-time mount, so "is it really
+   * serving?" lives in one place — the OData analogue of verifyAndMark. A model
+   * change disposes the old store and remounts (no stale model is served).
+   */
+  private async deployOdata(
+    ID: string,
+    slug: string,
+    csnJson?: string | null,
+  ): Promise<{ ok: boolean; reason?: string }> {
+    const registry = getOdataRegistry();
+    if (!csnJson) {
+      await registry.unmount(slug);
+      await UPDATE.entity(this.entities.Services, ID).with({ status: 'error' });
+      return { ok: false, reason: 'service has no persisted CSN (re-import the EDMX)' };
+    }
+    let verdict: { ok: boolean; reason?: string };
+    try {
+      const csn = JSON.parse(csnJson) as CsnLike;
+      await registry.mount(slug, csn);
+      verdict = await verifyOdataRoute(this.serverAddress(), slug, registry.has(slug));
+    } catch (err) {
+      await registry.unmount(slug);
+      verdict = { ok: false, reason: `OData mount failed: ${(err as Error).message}` };
+    }
+    await UPDATE.entity(this.entities.Services, ID).with({ status: verdict.ok ? 'live' : 'error' });
+    return verdict;
+  }
+
+  /**
+   * Boot-time OData mount: for every non-draft OData service, rebuild its mock
+   * store from the persisted CSN (the source of truth) and mount it under
+   * /od/<slug>, then re-verify so a restart on an ephemeral filesystem restores
+   * every OData mock honestly. The OData analogue of regenerateAllConfigs +
+   * reconcileDeployed (OData never goes through Imposter, so it is separate).
+   */
+  async mountOdataServices(): Promise<void> {
+    const { Services } = this.entities;
+    const services = (await SELECT.from(Services)
+      .where({ protocol: 'odata', status: { in: ['live', 'deploying', 'error'] } })
+      .columns('ID', 'name', 'csn')) as ServiceRow[];
+    for (const service of services) {
+      const slug = serviceSlug(service.name);
+      try {
+        const verdict = await this.deployOdata(service.ID, slug, service.csn);
+        if (!verdict.ok) cds.log('odata-mock').warn(`OData service '${slug}' not live at boot: ${verdict.reason}`);
+      } catch (err) {
+        cds.log('odata-mock').error(`failed to mount OData service '${slug}' (${service.ID})`, err);
+      }
+    }
   }
 
   /**
