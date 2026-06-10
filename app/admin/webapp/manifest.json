@@ -163,19 +163,12 @@
                     }
                   },
                   "columns": {
-                    "StatusMixCol": {
-                      "header": "Status mix",
-                      "template": "imposter.lab.admin.ext.fragment.StatusMixColumn",
-                      "availability": "Default",
-                      "width": "7rem",
-                      "horizontalAlign": "Center"
-                    },
                     "ProtocolMixCol": {
                       "header": "Protocols",
                       "template": "imposter.lab.admin.ext.fragment.ProtocolMixColumn",
                       "availability": "Default",
-                      "width": "7rem",
-                      "horizontalAlign": "Center"
+                      "width": "11rem",
+                      "horizontalAlign": "Begin"
                     }
                   }
                 }

@@ -1,9 +1,21 @@
 <core:FragmentDefinition
     xmlns:core="sap.ui.core"
-    xmlns="sap.m"
-    xmlns:chart="imposter.lab.admin.ext.control">
-    <chart:ProtocolMixMicroChart
-        rest="{restCount}"
-        soap="{soapCount}"
-        odata="{odataCount}"/>
+    xmlns="sap.m">
+    <!--
+      Protocol distribution for a project, rendered as a plain annotated text
+      column (e.g. "3 REST · 1 SOAP · 1 OData"). Counts come from the Projects
+      READ virtuals restCount/soapCount/odataCount (see srv/admin-service.ts).
+      Replaces the former custom ProtocolMixMicroChart (Vague 3.3): a tiny text
+      label conveys the same protocol-mix information without a bespoke control.
+      Built with a pure expression binding (UI5 expression-binding grammar) so no
+      formatter or controller module is needed.
+    -->
+    <Text
+        text="{=
+            (${restCount} > 0 ? ${restCount} + ' REST' : '')
+            + (${soapCount} > 0 ? ((${restCount} > 0 ? ' · ' : '') + ${soapCount} + ' SOAP') : '')
+            + ((${odataCount} > 0) ? (((${restCount} > 0 || ${soapCount} > 0) ? ' · ' : '') + ${odataCount} + ' OData') : '')
+        }"
+        wrapping="false"
+        emptyIndicatorMode="On"/>
 </core:FragmentDefinition>

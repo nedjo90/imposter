@@ -314,7 +314,6 @@ export default class AdminService extends cds.ApplicationService {
       const p = row as {
         ID?: string; serviceCount?: number; endpointCount?: number;
         healthCriticality?: number; healthText?: string;
-        live?: number; draft?: number; error?: number; total?: number;
         restCount?: number; soapCount?: number; odataCount?: number;
       };
       if (!p?.ID) continue;
@@ -331,11 +330,6 @@ export default class AdminService extends cds.ApplicationService {
       const errored = svcs.filter((s) => s.status === 'error').length;
       p.healthCriticality = errored > 0 ? 1 : svcs.length > 0 && live === svcs.length ? 3 : 2;
       p.healthText = `${live}/${svcs.length} live`;
-      // U04 lot L — status mix for the micro-chart.
-      p.live = live;
-      p.error = errored;
-      p.draft = svcs.length - live - errored;
-      p.total = svcs.length;
     }
   }
 
