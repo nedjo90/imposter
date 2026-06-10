@@ -13,15 +13,11 @@
                     id="projectNameInput"
                     value="{guidedCreate>/name}"
                     placeholder="e.g. Pet Store"
-                    liveChange=".onNameLiveChange"
                     valueLiveUpdate="true"
                     class="sapUiTinyMarginBottom"/>
-                <Label text="Slug (auto-derived)" class="sapUiTinyMarginTop"/>
-                <ObjectStatus
-                    id="slugPreview"
-                    text="{guidedCreate>/slug}"
-                    state="{guidedCreate>/slugState}"
-                    class="sapUiTinyMarginBottom"/>
+                <Text
+                    text="A unique slug is derived from the name on the server."
+                    class="sapUiTinyMarginTop sapUiTinyMarginBottom"/>
             </VBox>
         </content>
         <beginButton>
@@ -29,11 +25,10 @@
                 id="createBtn"
                 text="Create"
                 type="Emphasized"
-                enabled="{= ${guidedCreate>/slug} !== '' &amp;&amp; ${guidedCreate>/slugState} !== 'Error' }"
-                press=".onConfirmCreate"/>
+                enabled="{= ${guidedCreate>/name} !== '' }"/>
         </beginButton>
         <endButton>
-            <Button text="Cancel" press=".onCancelCreate"/>
+            <Button id="cancelBtn" text="Cancel"/>
         </endButton>
     </Dialog>
 </core:FragmentDefinition>
