@@ -109,16 +109,6 @@
           "pattern": "Projects({key})/services({key2})/endpoints({key3})/responses({key4}):?query:",
           "name": "ResponseObjectPage",
           "target": "ResponseObjectPage"
-        },
-        {
-          "pattern": "Services:?query:",
-          "name": "ServicesList",
-          "target": "ServicesList"
-        },
-        {
-          "pattern": "Services({key}):?query:",
-          "name": "ServicesListDetail",
-          "target": "ServicesObjectPage"
         }
       ],
       "targets": {
@@ -222,7 +212,7 @@
                 "endpoints/@com.sap.vocabularies.UI.v1.LineItem": {
                   "tableSettings": {
                     "type": "ResponsiveTable",
-                    "creationMode": { "name": "InlineCreationRows" }
+                    "creationMode": { "name": "Inline" }
                   }
                 }
               },
@@ -262,7 +252,7 @@
                 "responses/@com.sap.vocabularies.UI.v1.LineItem": {
                   "tableSettings": {
                     "type": "ResponsiveTable",
-                    "creationMode": { "name": "InlineCreationRows" }
+                    "creationMode": { "name": "Inline" }
                   }
                 }
               }
@@ -283,41 +273,6 @@
                 },
                 "@com.sap.vocabularies.UI.v1.FieldGroup#Matching": {
                   "fragmentName": "imposter.lab.admin.ext.fragment.ResponseMatchEditor"
-                }
-              }
-            }
-          }
-        },
-        "ServicesList": {
-          "type": "Component",
-          "id": "ServicesList",
-          "name": "sap.fe.templates.ListReport",
-          "options": {
-            "settings": {
-              "entitySet": "Services",
-              "variantManagement": "Page",
-              "initialLoad": "Enabled",
-              "navigation": {
-                "Services": {
-                  "detail": {
-                    "route": "ServicesListDetail"
-                  }
-                }
-              },
-              "controlConfiguration": {
-                "@com.sap.vocabularies.UI.v1.LineItem": {
-                  "tableSettings": {
-                    "type": "ResponsiveTable",
-                    "selectionMode": "Multi",
-                    "quickVariantSelection": {
-                      "showCounts": true,
-                      "paths": [
-                        { "annotationPath": "com.sap.vocabularies.UI.v1.SelectionVariant#Draft" },
-                        { "annotationPath": "com.sap.vocabularies.UI.v1.SelectionVariant#Live" },
-                        { "annotationPath": "com.sap.vocabularies.UI.v1.SelectionVariant#Error" }
-                      ]
-                    }
-                  }
                 }
               }
             }

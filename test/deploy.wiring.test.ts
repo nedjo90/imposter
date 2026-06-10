@@ -46,10 +46,12 @@ test('deploy is offered in BOTH the LineItem and the Object Page header (Identif
 
 // 2 — the Services tables enable selection, otherwise the bound toolbar action is never clickable
 test('every Services table enables row selection (selectionMode != None)', () => {
+  // The unreachable ServicesList List Report was removed (review 3.6); the only
+  // reachable Services table is the facet on the Project Object Page.
   const serviceTables = tableConfigs().filter(
-    (c) => (c.target === 'ObjectPage' && c.key.startsWith('services/')) || (c.target === 'ServicesList'),
+    (c) => c.target === 'ObjectPage' && c.key.startsWith('services/'),
   );
-  assert.ok(serviceTables.length >= 2, 'Project OP services table + Services List Report both configured');
+  assert.ok(serviceTables.length >= 1, 'Project OP services table configured');
   for (const { target, cfg } of serviceTables) {
     const mode = cfg?.tableSettings?.selectionMode;
     assert.ok(mode && mode !== 'None', `${target}: selectionMode must allow selection, got ${mode}`);

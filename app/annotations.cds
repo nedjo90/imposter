@@ -121,19 +121,10 @@ annotate AdminService.Services with @(
       { $Type: 'UI.DataFieldForAction', Action: 'AdminService.generateConfig', Label: 'Generate config' },
       { $Type: 'UI.DataFieldForAction', Action: 'AdminService.deploy',         Label: 'Deploy' }
     ],
-    // U03 — quick views by lifecycle (tabs with counts in the List Report).
-    SelectionVariant #Draft: {
-      Text: 'Draft',
-      SelectOptions: [ { $Type: 'UI.SelectOptionType', PropertyName: status, Ranges: [ { Sign: #I, Option: #EQ, Low: 'draft' } ] } ]
-    },
-    SelectionVariant #Live: {
-      Text: 'Live',
-      SelectOptions: [ { $Type: 'UI.SelectOptionType', PropertyName: status, Ranges: [ { Sign: #I, Option: #EQ, Low: 'live' } ] } ]
-    },
-    SelectionVariant #Error: {
-      Text: 'Erreur',
-      SelectOptions: [ { $Type: 'UI.SelectOptionType', PropertyName: status, Ranges: [ { Sign: #I, Option: #EQ, Low: 'error' } ] } ]
-    },
+    // U03 quick-view SelectionVariants (#Draft/#Live/#Error) removed with the
+    // unreachable ServicesList List Report (review 3.6); they were referenced
+    // only by that target's quickVariantSelection. The Overview wave's "all
+    // services" cards use the independent OVP-prefixed variants.
     Facets: [
       { $Type: 'UI.ReferenceFacet', ID: 'General',   Label: 'General',        Target: '@UI.FieldGroup#General' },
       { $Type: 'UI.ReferenceFacet', ID: 'Endpoints', Label: 'Endpoints',      Target: 'endpoints/@UI.LineItem' },
