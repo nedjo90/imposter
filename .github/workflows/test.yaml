@@ -45,6 +45,35 @@ jobs:
       - name: Unit & integration tests
         run: npm test
 
+  # Live Imposter engine battery. Separate job: it boots the REAL Imposter jar
+  # (JVM) so it needs the engine runtime staged into .imposter-runtime/ first.
+  # The harness (test/engine/harness.ts) HARD-FAILS when the jar/JRE are absent
+  # — it no longer auto-skips — so the runtime MUST be provisioned before the run.
+  # We reuse the real provisioning logic from deploy/deploy.sh via its `stage`
+  # subcommand (downloads imposter-4.9.2.jar + Temurin JRE 21 into
+  # .imposter-runtime/, no Cloud Foundry involved).
+  #
+  # NOTE: staging requires outbound network access to download the jar
+  # (github.com releases) and JRE (api.adoptium.net). If the CI runner cannot
+  # reach those hosts, the `stage` step fails fast (and so does test:engine) —
+  # which is the intended RED signal rather than a false green.
+  engine:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+
+      - name: Install dependencies (server)
+        run: npm install
+
+      - name: Stage Imposter engine runtime (jar + JRE 21)
+        run: bash deploy/deploy.sh stage
+
+      - name: Live Imposter engine tests
+        run: npm run test:engine
+
   # OPA5 front-end journey, headless. Separate job: e2e is heavier/flakier than
   # the static gates above. Puppeteer provides Chromium; the karma cap-server
   # middleware boots the CAP backend (in-memory + seed) and proxies /admin.

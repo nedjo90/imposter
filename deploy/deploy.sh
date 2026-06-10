@@ -80,23 +80,31 @@ deploy_cap() {
 
 # Default is EMBEDDED: a single control-plane app that runs Imposter in-process.
 # `imposter` / `external` still deploy the legacy separate data-plane app.
+# `stage` ONLY provisions the engine runtime into .imposter-runtime/ (jar + JRE 21)
+# without touching Cloud Foundry — used by CI to prepare `npm run test:engine`.
 case "$WHAT" in
   imposter|external) deploy_imposter ;;
   cap|all)           deploy_cap ;;
-  *) echo "usage: deploy.sh [all|cap|imposter]   (all=cap=embedded; imposter=legacy separate data-plane)"; exit 1 ;;
+  stage|runtime)     stage_embedded_runtime; echo "==> Runtime staged in .imposter-runtime/ (no CF deploy)."; exit 0 ;;
+  *) echo "usage: deploy.sh [all|cap|imposter|stage]   (all=cap=embedded; imposter=legacy separate data-plane; stage=download engine runtime only)"; exit 1 ;;
 esac
 
 echo
-echo "==> Smoke test (resilient — the embedded JVM takes a few seconds to boot)"
+echo "==> Waiting for the embedded JVM to boot (resilient — it takes a few seconds)"
 CP="https://imposter-lab.$REGION_DOMAIN"
-curl -fsS "$CP/healthz" && echo || true   # -> {"embedded":true,"dataPlane":"http://127.0.0.1:8082"}
-# poll the embedded engine through the proxy until it answers (or give up gracefully)
+# poll the embedded engine through the proxy until it answers (or give up after ~60s)
+code=000
 for i in $(seq 1 20); do
   code=$(curl -s -o /dev/null -w '%{http_code}' "$CP/m/__system/health" || echo 000)
   [ "$code" = "200" ] && break
   sleep 3
 done
-echo "  Engine  /m/__system/health -> $code"
-curl -s -o /dev/null -w "  OData   /admin/Projects     -> %{http_code}\n" "$CP/admin/Projects?\$top=1" || true
-echo "  UI:   $CP/admin-ui/index.html"
-echo "  (deployed mocks appear under /m/<slug>/… after you Deploy a service in the UI)"
+echo "  Engine  /m/__system/health -> $code (proceeding to smoke battery)"
+
+# Final verdict: the live smoke battery. A smoke failure MUST fail the deploy
+# (non-zero exit), so a broken deploy goes RED instead of falsely green.
+# smoke.sh takes [<control-plane-url> <data-plane-url>]; the data-plane arg keeps
+# its default (legacy separate app) when this is an embedded deploy.
+echo
+echo "==> Smoke test (deploy verdict)"
+bash "$DEPLOY/smoke.sh" "$CP"
