@@ -96,9 +96,9 @@ un `live` **honnête**. Tests : `test/odata-mount.test.ts`.
 
 ## 7. Tests
 
-- **Back** : `npm test` → **690 verts** (profil `test`, SQLite `:memory:`). Validé **dans Docker**
+- **Back** : `npm test` → **729 verts** (profil `test`, SQLite `:memory:`). Validé **dans Docker**
   via `buildah build --target test-back` (gate de l'image).
-- **Moteur (live)** : `npm run test:engine` (Imposter réel ; auto-skip sans jar/JRE).
+- **Moteur (live)** : `npm run test:engine` (Imposter réel ; **échec dur** si jar/JRE absent — plus de skip silencieux).
 - **Front (QUnit + OPA5)** : `npm run test:opa --prefix app/admin` (karma + puppeteer Chromium).
   Cible Docker `test-front`. ⚠️ **En cours** : Chrome démarre (fix `--no-sandbox` ajouté à
   `karma.conf.js`, gardé par `CHROME_NO_SANDBOX`), mais reste à régler **la transpilation TS des

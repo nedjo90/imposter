@@ -9,31 +9,33 @@ Légende : **[S]** < 0,5 j · **[M]** ~1-2 j · **[L]** > 2 j · 🔴 Critique �
 
 ## Vague 0 — Sécuriser l'existant (avant de toucher au code)
 
-- [ ] 🔴 [S] Committer `.gitignore` **en premier** (avec `*.sqlite*`, `test/sample/`, `.imposter-runtime/`)
-- [ ] 🔴 [S] Compléter `.cfignore` (`deploy/.imposter_api_key`, `*.sqlite*`, `.imposter-config`, `doc`, `.github`) + `.dockerignore` (`test/sample`, `deploy/`, `doc/`)
-- [ ] 🔴 [S] Committer le code de prod non suivi : `engine-controller.ts`, `deploy-verify.ts` + suites garde-fous
-- [ ] 🟠 [S] Sortir `test/sample/` du dépôt versionné, documenter le chemin dans `doc/state.md`
-- [ ] 🟠 [M] Découper les 62 changements selon le plan de commit en 7 étapes (pièce 08 §11)
+- [x] 🔴 [S] Committer `.gitignore` **en premier** (avec `*.sqlite*`, `test/sample/`, `.imposter-runtime/`)
+- [x] 🔴 [S] Compléter `.cfignore` (`deploy/.imposter_api_key`, `*.sqlite*`, `.imposter-config`, `doc`, `.github`) + `.dockerignore` (`test/sample`, `deploy/`, `doc/`)
+- [x] 🔴 [S] Committer le code de prod non suivi : `engine-controller.ts`, `deploy-verify.ts` + suites garde-fous
+- [x] 🟠 [S] Sortir `test/sample/` du dépôt versionné, documenter le chemin dans `doc/state.md` (→ `../test-sample-corpus/`)
+- [x] 🟠 [M] Découper les 62 changements selon le plan de commit en 7 étapes (pièce 08 §11)
 
 ## Vague 1 — Vérité & sécurité
 
-- [ ] 🔴 [S] Test « endpoint à 2 réponses + variante d'erreur → config à 2 candidates ; moveUp change la réponse servie » (échouera = documente le no-op)
-- [ ] 🔴 [S] Corriger l'XSS `ApiExplorer` : échapper `</script>` + `iframe sandbox="allow-scripts"`
-- [ ] 🟠 [M] Vendoriser ou retirer les CDN tiers runtime (Monaco, Swagger UI, js-yaml)
-- [ ] 🟠 [S] Helper `cds-boot.ts` (mkdtemp + `IMPOSTER_CONFIG_DIR`) → stoppe la pollution du repo par les tests
-- [ ] 🟠 [S] Chemins runtime des tests moteur → `.imposter-runtime/` ; `test:engine` échoue (ne skip pas) si jar absent
-- [ ] 🟠 [S] Brancher `test:engine` + `smoke.sh` dans la CI ; enchaîner `smoke.sh` à la fin de `deploy.sh`
-- [ ] 🟠 [S] Corriger le headline « 376 tests » + réaligner les « livré » sur-optimistes (U41/U42/U44/U54/U55)
-- [ ] 🟠 [S] Supprimer/réparer les 3 tautologies + le faux invariant + les triples-échappatoires
-- [ ] 🟠 [M] Garde-fou de concurrence sur `deploy` (rejeter si déjà `deploying`) + test 2 deploys simultanés
+- [x] 🔴 [S] Test « endpoint à 2 réponses + variante d'erreur → config à 2 candidates ; moveUp change la réponse servie » (échouera = documente le no-op) → `test/matching-priority.todo.test.ts` (2 todo, no-op confirmé)
+- [x] 🔴 [S] Corriger l'XSS `ApiExplorer` : échapper `</script>` + `iframe sandbox="allow-scripts"`
+- [x] 🟠 [M] Vendoriser ou retirer les CDN tiers runtime (Monaco, Swagger UI, js-yaml) → Swagger UI + js-yaml vendorisés ; Monaco laissé avec TODO(3.2)
+- [x] 🟠 [S] Helper `cds-boot.ts` (mkdtemp + `IMPOSTER_CONFIG_DIR`) → stoppe la pollution du repo par les tests (6 fichiers polluaient `.imposter-config/`)
+- [x] 🟠 [S] Chemins runtime des tests moteur → `.imposter-runtime/` ; `test:engine` échoue (ne skip pas) si jar absent
+- [x] 🟠 [S] Brancher `test:engine` + `smoke.sh` dans la CI ; enchaîner `smoke.sh` à la fin de `deploy.sh`
+- [x] 🟠 [S] Corriger le headline « 376 tests » + réaligner les « livré » sur-optimistes (U41/U42/U44/U54/U55) → 690
+- [x] 🟠 [S] Supprimer/réparer les 3 tautologies + le faux invariant + les triples-échappatoires
+- [x] 🟠 [M] Garde-fou de concurrence sur `deploy` (rejeter si déjà `deploying`) + test 2 deploys simultanés
 
 ## Vague 2 — Trancher les features décoratives (décision produit AVANT code)
 
-- [ ] 🔴 Décider **matching/priorité/template** → retirer [S] *ou* implémenter (resources multiples + matchers + orderBy) [L]
-- [ ] 🔴 Décider **OData/EDMX** → retirer de l'UI + bloquer `live` sans endpoint [S] *ou* monter `odata-mock` au boot [L]
-- [ ] 🟠 Décider **SOAP réponses éditées** → assumer en doc [S] *ou* générer les fichiers réponse depuis les rows + apiKey + path `/m` [M]
-- [ ] 🟠 Décider **ConfigVersions** → « audit visuel seul » [S] *ou* download + restore + diff [M]
-- [ ] 🟠 Décider **`ImposterSupervisor` vs `EngineController`** → supprimer supervisor [S] *ou* brancher la supervision (restart-on-crash) [M]
+> **Décision (2026-06-10) : IMPLÉMENTER les 5** (pas de retrait). Décorations promues en vraies features.
+
+- [x] 🔴 **matching/priorité/template** → IMPLÉMENTÉ (1 resource/réponse, matchers depuis matchRule, orderBy priority, template:true ; todo→réel)
+- [x] 🔴 **OData/EDMX** → IMPLÉMENTÉ (`odata-mock` monté au boot sous `/od/<slug>`, $metadata + entity sets, verify honnête)
+- [x] 🟠 **SOAP réponses éditées** → IMPLÉMENTÉ (réponses éditées + apiKey + service joignable sous `/m/<slug>`)
+- [x] 🟠 **ConfigVersions** → IMPLÉMENTÉ (download + restore[+nouvelle révision] + diff ; UI header actions)
+- [x] 🟠 **`ImposterSupervisor` vs `EngineController`** → supervision (back-off + restart-on-crash) branchée dans EngineController ; supervisor mort supprimé
 
 ## Vague 3 — Ménage du frontend
 
