@@ -6,16 +6,18 @@
 #                      destinations/app-logging) disabled.
 #   NPM_CONFIG_PRODUCTION=false -> install devDeps (tsx, @cap-js/sqlite,
 #                      cds-plugin-ui5) needed to serve TS + the Fiori app.
-# IMPOSTER_URL points at the data-plane; IMPOSTER_API_KEY is set out-of-band
-# (cf set-env, never in git). The /m/** proxy + /healthz live in srv/server.ts.
-#
-# Productionising (done together): deploy via mta.yaml with XSUAA + an app
-# router + HTML5 repo + HANA, and co-locate Imposter as a sidecar (localhost).
+# EMBEDDED data-plane: Imposter runs IN-PROCESS in this container (sidecar), so
+# there is ONE topology, identical to local. deploy.sh stages the bundled JRE 21 +
+# jar into .imposter-runtime/; .profile points IMPOSTER_JAVA/IMPOSTER_JAR at them;
+# with IMPOSTER_URL UNSET, srv/server.ts starts + supervises the engine on
+# localhost:$IMPOSTER_ENGINE_PORT and the /m/** proxy targets it. No separate
+# Imposter app needed. IMPOSTER_API_KEY is set out-of-band (cf set-env, never git).
 applications:
   - name: imposter-lab
     path: ../..
-    memory: 768M
-    disk_quota: 2048M
+    memory: 2560M           # Node control-plane + embedded JVM (heap capped -Xmx512m).
+                            # The ONLY app now (no separate data-plane) — give it room.
+    disk_quota: 3072M        # + the bundled JRE (~150MB) under .imposter-runtime/
     instances: 1
     buildpacks:
       - nodejs_buildpack
@@ -27,9 +29,12 @@ applications:
       CDS_TYPESCRIPT: "true"
       DEPLOY_IN_MEMORY: "true"
       SERVE_UI_DIST: "true"
-      IMPOSTER_URL: https://imposter-dataplane.cfapps.us10-001.hana.ondemand.com
-      # NOTE: NODE_OPTIONS=--import tsx is set at LAUNCH via .profile (not here):
-      # as a staging env var it would break the buildpack's `npm install`, since
-      # tsx isn't installed yet when npm starts.
+      IMPOSTER_EMBEDDED: "true"     # run the engine in-process (no separate app)
+      IMPOSTER_ENGINE_PORT: "8082"  # internal localhost port for the engine (not routed)
+      # IMPOSTER_URL intentionally UNSET → embedded mode. (Set it to a separate
+      # external data-plane URL instead to opt out of embedding.)
+      # NOTE: NODE_OPTIONS=--import tsx and IMPOSTER_JAVA/IMPOSTER_JAR are set at
+      # LAUNCH via .profile (not here): as staging env vars they'd break the
+      # buildpack's `npm install` (tsx / the runtime aren't present yet).
     routes:
       - route: imposter-lab.cfapps.us10-001.hana.ondemand.com

@@ -3,60 +3,70 @@
 Kyma was withdrawn from SAP BTP **trial**, so the target is **Cloud Foundry**.
 There is no `docker build` anywhere: stock buildpacks + a stock Imposter jar.
 
-```
-client ─▶ control-plane  (CAP Node + Fiori Elements, public route)
-            │  serves /admin (OData v4), /admin-ui (Fiori), /healthz
-            └─ /m/** ──▶ Imposter data-plane (JVM, separate app)
-                          REST /m/petstore/**  +  SOAP /m/petsoap
-```
+**ONE app, embedded engine (dev/prod parity).** The CAP control-plane runs the
+Imposter mock engine as a managed child process in the SAME container, sharing the
+SAME config dir — identical to running locally. `deploy` writes the config, the
+control-plane restarts the engine (Imposter has no hot-reload), verifies the mock
+actually serves, and only then marks it `live`. No separate data-plane app, no
+container-to-container networking, no public data-plane route.
 
-Two CF apps, one language per app (the architecture decision): a pure-Node
-control-plane and a JVM data-plane.
+```
+client ─▶ imposter-lab  (single CF app)
+            │  /admin (OData v4) · /admin-ui (Fiori) · /healthz
+            └─ /m/** ──▶ embedded Imposter on localhost:$IMPOSTER_ENGINE_PORT
+                          (in-process JVM child, shares the config dir)
+```
 
 ## Quick start
 
 ```bash
 cf login --sso                 # SAP BTP trial (us10), org/space of your choice
-bash deploy/deploy.sh          # stages + pushes both apps, then smoke-tests
+bash deploy/deploy.sh          # stages the engine into the app + pushes it, then smoke-tests
 ```
 
 `deploy.sh` downloads the JRE 21 + Imposter jar (cached under `deploy/.cache/`),
-stages the data-plane, generates & wires a shared API key, builds the Fiori app
-and pushes the control-plane.
+stages them into `.imposter-runtime/` inside the control-plane droplet, builds the
+Fiori app, sets a shared API key, and pushes the single `imposter-lab` app.
 
-## The two apps
+### Migrating from the old two-app setup
 
-### `imposter` — data-plane (`deploy/imposter/`)
-- `binary_buildpack` runs a **bundled JRE 21** + stock `imposter-4.9.2.jar`.
+The separate `imposter` data-plane app is **no longer needed** — delete it so the
+single app gets the whole quota:
+
+```bash
+cf apps                        # see what's deployed
+cf delete imposter -r -f       # remove the old separate data-plane (+ its route)
+# (delete any other leftover PoC apps the same way)
+bash deploy/deploy.sh          # redeploy imposter-lab in embedded mode
+```
+
+## How the single app is wired (`deploy/controlplane/manifest.yml`)
+
+- `nodejs_buildpack` runs `npm start` (`cds-serve`), pushed from the `poc/` root.
+- **Embedded engine**: `deploy.sh` stages a self-contained **JRE 21** + stock
+  `imposter-4.9.2.jar` into `.imposter-runtime/`; `.profile` exports
+  `IMPOSTER_JAVA`/`IMPOSTER_JAR` at launch; with `IMPOSTER_URL` **unset**,
+  `srv/server.ts` starts + supervises Imposter on `localhost:$IMPOSTER_ENGINE_PORT`
+  and the `/m/**` proxy targets it. The JVM heap is capped (`-Xmx512m`, override via
+  `IMPOSTER_JAVA_OPTS`) so the engine + Node fit in one container.
   - Why a bundled JRE: Imposter 4.9.2's GraalVM engine **crashes on JDK 22+**
     (`NoSuchMethodError: sun.misc.Unsafe.ensureClassInitialized`). 11–21 only.
-  - Why the jar sits **alone in `engine/`**: Imposter scans the jar's own
-    directory as its plugin path; sibling files there break bundled-plugin
-    discovery (`Could not find the plugin 'js-detector'`).
-- Listens on `$PORT`; `start.sh` passes `--listenPort "$PORT"`.
-- **Security**: a single root `security` block (default-Deny + Permit on
-  `X-Api-Key`, value from `IMPOSTER_API_KEY`) gates the REST mock. Only the
-  control-plane, which injects the key, can use it.
-
-### `imposter-lab` — control-plane (`deploy/controlplane/manifest.yml`)
-- `nodejs_buildpack` runs `npm start` (`cds-serve`), pushed from the `poc/` root.
+  - Why `IMPOSTER_CONFIG_SCAN_RECURSIVE=true` (set by the controller): `deploy`
+    writes each service to a per-slug **subdir**; Imposter doesn't recurse by default.
 - A PoC-only CDS profile relaxes the productive config (`CDS_ENV=cf-poc`):
-  `auth: dummy`, **sqlite in-memory + CSV seed**, and the BTP-only required
-  services (xsuaa / html5-repo / connectivity / destinations / app-logging)
-  disabled.
+  `auth: dummy`, **sqlite in-memory + CSV seed**, and the BTP-only required services
+  (xsuaa / html5-repo / connectivity / destinations / app-logging) disabled.
 - `NPM_CONFIG_PRODUCTION=false` installs the devDeps needed at runtime (tsx,
   `@cap-js/sqlite`, the UI build toolchain).
-- `.profile` exports `NODE_OPTIONS=--import tsx` **at launch only** — setting it
-  as a normal env var would break the buildpack's `npm install` (tsx isn't
-  installed yet during staging).
-- `DEPLOY_IN_MEMORY=true` → `srv/server.ts` deploys the schema + seed into the
-  in-memory DB once at boot (`cds watch` does this in dev; a production profile
-  does not).
-- `SERVE_UI_DIST=true` → serves the built Fiori app (`app/admin/dist`, produced
-  by `ui5 build`) under `/admin-ui`. `cds-plugin-ui5` is a dev-only server and
-  is not loaded in production.
-- `IMPOSTER_URL` points at the data-plane; `IMPOSTER_API_KEY` is set out-of-band
-  (`cf set-env`, never in git) and injected on every `/m/**` hop.
+- `.profile` exports `NODE_OPTIONS=--import tsx` **at launch only** — as a normal
+  env var it would break the buildpack's `npm install` (tsx isn't installed yet).
+- `DEPLOY_IN_MEMORY=true` → schema + seed deployed into the in-memory DB at boot.
+- `SERVE_UI_DIST=true` → serves the built Fiori app (`app/admin/dist`) under `/admin-ui`.
+- `IMPOSTER_API_KEY` is set out-of-band (`cf set-env`, never in git).
+
+> The legacy separate-data-plane path still exists (`bash deploy/deploy.sh imposter`,
+> `deploy/imposter/`, and setting `IMPOSTER_URL` on the control-plane) if you ever
+> want to split them again — but embedded is the default and the recommended setup.
 
 ## Endpoints (once deployed)
 
@@ -64,21 +74,17 @@ and pushes the control-plane.
 |---|---|
 | `https://imposter-lab.<domain>/admin-ui/index.html` | Fiori Elements UI |
 | `https://imposter-lab.<domain>/admin/$metadata` | OData v4 service |
-| `https://imposter-lab.<domain>/m/petstore/pets` | REST mock (via proxy) |
-| `https://imposter-lab.<domain>/m/petsoap` | SOAP mock (via proxy) |
-| `https://imposter-lab.<domain>/healthz` | liveness |
+| `https://imposter-lab.<domain>/healthz` | liveness → `{"embedded":true,…}` |
+| `https://imposter-lab.<domain>/m/__system/health` | embedded engine reachable (200) |
+| `https://imposter-lab.<domain>/m/<slug>/…` | a mock — **after you Deploy that service in the UI** |
 
-## Known constraints & the clean-up path (to do together)
+## Notes
 
-- **No container-to-container networking on SAP BTP.** `cf add-network-policy`
-  needs the `network.write` UAA scope, which trial users don't have. So the two
-  apps talk over public routes; the data-plane is gated by the API key instead
-  of network isolation. The internal route (`imposter.apps.internal`) is mapped
-  and ready for the day c2c is available.
-- **SOAP isn't behind the API key.** Imposter permits only ONE root `security`
-  block and applies it per plugin-config (it gates the REST mock). The clean fix
-  is to **co-locate Imposter as a control-plane sidecar** (localhost-only), which
-  removes the data-plane's public route entirely and protects REST + SOAP alike.
+- **In-memory DB**: state resets on every app restart (CF restage/scale). After a
+  restart you re-Deploy services to repopulate the engine. (Productionising = HANA +
+  boot-time regeneration of all live services' configs.)
+- **Deploy latency**: a Deploy restarts the JVM child (~3–5s) because Imposter has no
+  hot-reload — that's the in-progress (`deploying`) window before `live`.
 - **PoC relaxations** (auth: dummy, in-memory DB, UI served statically) are the
-  `cf-poc` profile only. Productionising = deploy via `mta.yaml` with XSUAA + an
-  app router + HTML5 application repository + HANA.
+  `cf-poc` profile only. Productionising = `mta.yaml` with XSUAA + app router + HTML5
+  repo + HANA, keeping the same embedded engine.

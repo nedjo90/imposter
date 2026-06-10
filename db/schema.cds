@@ -3,8 +3,9 @@ namespace imposter.lab;
 using { cuid, managed } from '@sap/cds/common';
 
 /** A mock project groups several mocked services under one shareable slug. */
+@assert.unique: { slug: [ slug ] }  // runtime uniqueness check (element-level @assert.unique is a no-op)
 entity Projects : cuid, managed {
-  slug        : String(60)  @assert.unique;  // derived from name when omitted (see handler)
+  slug        : String(60);  // derived from name when omitted (see handler); unique (see above)
   name        : String(120) @mandatory;
   description : String(1000);
   services    : Composition of many Services on services.project = $self;
@@ -63,5 +64,5 @@ entity ConfigVersions : cuid, managed {
 
 type Protocol   : String enum { rest; soap; odata };
 type SourceKind : String enum { openapi; wsdl; edmx; scratch };
-type Status     : String enum { draft; live; error };
+type Status     : String enum { draft; deploying; live; error };  // deploying = in-progress, set during deploy until the data-plane confirms
 type HttpMethod : String enum { GET; POST; PUT; DELETE; PATCH; HEAD; OPTIONS };

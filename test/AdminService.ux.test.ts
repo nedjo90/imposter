@@ -1,5 +1,9 @@
 import cds from '@sap/cds';
-import { describe, it } from 'node:test';
+import { describe, it, before } from 'node:test';
+import { ensureStubDataPlane } from './dataplane-stub.js';
+
+// deploy → live only with a reachable data-plane (IMPOSTER_URL).
+before(async () => { await ensureStubDataPlane(); });
 
 const api = cds.test(__dirname + '/..');
 const { GET, POST, expect } = api;

@@ -5,7 +5,9 @@ import { buildConfigFromModel } from './lib/model-to-imposter.js';
 import type { EndpointRow } from './lib/model-to-imposter.js';
 import { toImposterYaml, loadSpec } from './lib/imposter-yaml.js';
 import { openapiToImposter } from './lib/openapi-to-imposter.js';
-import { writeServiceConfig } from './lib/config-writer.js';
+import { writeServiceConfig, regenerateConfigDir, type ServiceConfigInput } from './lib/config-writer.js';
+import { verifyDataPlane } from './lib/deploy-verify.js';
+import { getEngine } from './lib/engine-controller.js';
 import { importEdmx as edmxToCsn, entitiesOf } from './lib/edmx.js';
 import type { CsnLike } from './lib/edmx.js';
 import { detectSpecKind } from './lib/detect.js';
@@ -54,6 +56,42 @@ function buildServiceConfig(
   return buildConfigFromModel(`/m/${slug}`, endpoints, { apiKey: service.apiKey });
 }
 
+/** The union config type produced by buildServiceConfig (REST or SOAP). */
+type BuiltConfig = ReturnType<typeof buildServiceConfig>['config'];
+
+/** One service whose config was regenerated at boot, retained so it can be
+ *  re-verified against the engine once it is live. */
+export interface DeployedConfig {
+  ID: string;
+  slug: string;
+  config: BuiltConfig;
+  basePath?: string | null;
+}
+
+/**
+ * Probe target (path + method) for a built config, used to check the data-plane
+ * actually serves it. Probes the FIRST resource with ITS OWN method (a POST-only
+ * route answers 405 to a GET and would be wrongly judged dead).
+ */
+function probeTarget(
+  config: BuiltConfig,
+  slug: string,
+  fallbackBasePath?: string | null,
+): { path: string; method: string; expectedStatus?: number } {
+  const resources =
+    (config as { resources?: { path?: string; method?: string; response?: { statusCode?: number } }[] }).resources ?? [];
+  const isSoap = (config as { plugin?: string }).plugin === 'soap';
+  const basePath = (config as { basePath?: string }).basePath ?? fallbackBasePath ?? `/m/${slug}`;
+  const first = resources[0];
+  return {
+    path: basePath + (first?.path ?? ''),
+    method: isSoap ? 'POST' : first?.method ?? 'GET',
+    // The endpoint's own modelled status: a mock that deliberately returns a 5xx
+    // (chaos / error mock) is still LIVE when it serves exactly that status.
+    expectedStatus: first?.response?.statusCode,
+  };
+}
+
 /** Map a service status to its UI criticality (1 red / 2 yellow / 3 green). */
 function statusCriticalityOf(status: string | null | undefined): number {
   return status === 'live' ? 3 : status === 'error' ? 1 : 2;
@@ -88,11 +126,13 @@ export default class AdminService extends cds.ApplicationService {
   override async init(): Promise<void> {
     const { Projects, Services, Endpoints, Responses, ConfigVersions } = this.entities;
 
-    // Derive a shareable slug from the name when none was supplied.
-    this.before('CREATE', Projects, (req) => {
+    // Derive a shareable, UNIQUE slug from the name when none was supplied.
+    // uniqueSlug disambiguates collisions (slug, slug-2, …) so two same-named
+    // projects don't trip the @assert.unique constraint with a raw 500.
+    this.before('CREATE', Projects, async (req) => {
       const data = req.data as { slug?: string; name?: string };
       if (!data.slug && data.name) {
-        data.slug = slugify(data.name, { lower: true, strict: true });
+        data.slug = await this.uniqueSlug(slugify(data.name, { lower: true, strict: true }));
       }
     });
 
@@ -322,23 +362,117 @@ export default class AdminService extends cds.ApplicationService {
     return out;
   }
 
-  /** Write the generated config to the config-dir and mark the service live. */
+  /**
+   * Deploy: write the config dir, then mark the service `live` ONLY if the
+   * data-plane (IMPOSTER_URL) actually serves it. Writing the config does not
+   * make a mock live — the separate Imposter engine has to pick it up — so we
+   * go `deploying` → verify → `live` | `error` instead of optimistically
+   * claiming `live`. Honest status, no front-end "cheat".
+   */
   private async onDeploy(req: cds.Request): Promise<ServiceRow | undefined> {
     const { Services } = this.entities;
     const ID = keyOf(req);
     const service = (await SELECT.one.from(Services, ID)) as ServiceRow | null;
     if (!service) return req.reject(404, `Service ${ID} not found`);
 
+    // 1. In-progress: persist before doing the work, so a concurrent read (or a
+    //    crash mid-deploy) sees `deploying`, never a premature `live`.
+    await UPDATE.entity(Services, ID).with({ status: 'deploying' });
+
     const endpoints = await this.readEndpoints(ID);
     const slug = serviceSlug(service.name);
     const { config, files } = buildServiceConfig(slug, service, endpoints);
-
     await writeServiceConfig(CONFIG_ROOT, { slug, config, files });
-    await UPDATE.entity(Services, ID).with({ status: 'live' });
+
+    // 1b. If we own an embedded engine, restart it so it loads the new config
+    //     (Imposter has no hot-reload). A separate/external data-plane is the
+    //     operator's responsibility.
+    await getEngine()?.reload();
+
+    // 2. Verify the data-plane really serves the mock before claiming `live`,
+    //    then persist live|error (logic shared with the boot-time reconcile path).
+    const verdict = await this.verifyAndMark(ID, slug, config, service.basePath);
+    if (!verdict.ok) {
+      req.info(`Config written, but the mock is not live: ${verdict.reason}`);
+    }
 
     const out = (await SELECT.one.from(Services, ID)) as ServiceRow;
     if (out) out.statusCriticality = statusCriticalityOf(out.status);
     return out;
+  }
+
+  /**
+   * Probe the data-plane for a built config and persist live|error. Shared by
+   * deploy() and the boot-time reconcile so the "is it really serving?" rule
+   * lives in exactly one place.
+   */
+  private async verifyAndMark(
+    ID: string,
+    slug: string,
+    config: BuiltConfig,
+    fallbackBasePath?: string | null,
+  ): Promise<{ ok: boolean; reason?: string }> {
+    const { path, method, expectedStatus } = probeTarget(config, slug, fallbackBasePath);
+    const verdict = await verifyDataPlane(process.env.IMPOSTER_URL, path, { method, expectedStatus });
+    await UPDATE.entity(this.entities.Services, ID).with({ status: verdict.ok ? 'live' : 'error' });
+    return verdict;
+  }
+
+  /**
+   * Boot-time rebuild: regenerate the Imposter config-dir for every non-draft
+   * service straight from the DB (the source of truth), so a restart on an
+   * ephemeral filesystem (CF/Docker) restores every deployed mock. Returns the
+   * per-service configs so the caller can re-verify them once the engine is up.
+   *
+   * Service slugs derive from the (non-unique) service name, so two same-named
+   * services would collide on one config dir; collisions are disambiguated
+   * (`slug-2`, …) and logged so one mock never silently overwrites another.
+   */
+  async regenerateAllConfigs(): Promise<DeployedConfig[]> {
+    const { Services } = this.entities;
+    const services = (await SELECT.from(Services).where({
+      status: { in: ['live', 'deploying', 'error'] },
+    })) as ServiceRow[];
+
+    const inputs: ServiceConfigInput[] = [];
+    const deployed: DeployedConfig[] = [];
+    const usedSlugs = new Set<string>();
+    for (const service of services) {
+      let slug = serviceSlug(service.name);
+      if (usedSlugs.has(slug)) {
+        let n = 2;
+        while (usedSlugs.has(`${slug}-${n}`)) n += 1;
+        cds.log('engine').warn(`duplicate service slug '${slug}' → '${slug}-${n}' (rename '${service.name}' to disambiguate)`);
+        slug = `${slug}-${n}`;
+      }
+      usedSlugs.add(slug);
+      try {
+        const endpoints = await this.readEndpoints(service.ID);
+        const { config, files } = buildServiceConfig(slug, service, endpoints);
+        inputs.push({ slug, config, files });
+        deployed.push({ ID: service.ID, slug, config, basePath: service.basePath });
+      } catch (err) {
+        cds.log('engine').error(`failed to build config for service '${service.name}' (${service.ID})`, err);
+      }
+    }
+
+    const { written, failed } = await regenerateConfigDir(CONFIG_ROOT, inputs);
+    if (failed.length) cds.log('engine').warn(`config regeneration: ${failed.length} service(s) failed to write`, failed);
+    cds.log('engine').info(`config regenerated from DB for ${written.length} service(s)`);
+    const writtenSet = new Set(written);
+    return deployed.filter((d) => writtenSet.has(d.slug));
+  }
+
+  /**
+   * Re-verify boot-regenerated services against the now-live engine and persist
+   * live|error. This also resolves any service left stuck in `deploying` by a
+   * crash mid-deploy (it gets a fresh verdict instead of staying orphaned).
+   */
+  async reconcileDeployed(deployed: DeployedConfig[]): Promise<void> {
+    for (const d of deployed) {
+      const verdict = await this.verifyAndMark(d.ID, d.slug, d.config, d.basePath);
+      if (!verdict.ok) cds.log('engine').warn(`service '${d.slug}' not live after boot: ${verdict.reason}`);
+    }
   }
 
   /** Re-apply an edited OpenAPI spec: persist it and re-derive endpoints/responses. */

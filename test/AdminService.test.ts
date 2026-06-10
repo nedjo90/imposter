@@ -1,12 +1,16 @@
 import cds from '@sap/cds';
-import { describe, it } from 'node:test';
+import { describe, it, before } from 'node:test';
 import { mkdtempSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { ensureStubDataPlane } from './dataplane-stub.js';
 
 // Make `deploy` write the Imposter config-dir into a temp folder we can inspect.
 const CONFIG_DIR = mkdtempSync(join(tmpdir(), 'imp-test-'));
 process.env.IMPOSTER_CONFIG_DIR = CONFIG_DIR;
+
+// deploy → live only with a reachable data-plane (IMPOSTER_URL).
+before(async () => { await ensureStubDataPlane(); });
 
 const api = cds.test(__dirname + '/..');
 const { GET, POST, expect } = api;

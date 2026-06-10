@@ -3,6 +3,7 @@
   "version": "1.0.0",
   "dependencies": {
     "@cap-js/console": "^1.0.0",
+    "@cap-js/postgres": "^2.3.0",
     "@sap/cds": "^9",
     "@sap/xssec": "^4",
     "fast-xml-parser": "^5.8.0",
@@ -25,8 +26,8 @@
   },
   "scripts": {
     "start": "cds-serve",
-    "test": "CDS_TYPESCRIPT=true CDS_PLUGIN_UI5_LAZY_LOADING=true node --import tsx --test --test-concurrency=1 --test-force-exit \"test/*.test.ts\"",
-    "test:engine": "node --import tsx --test --test-force-exit \"test/engine/**/*.test.ts\"",
+    "test": "CDS_ENV=test IMPOSTER_EMBEDDED=false CDS_TYPESCRIPT=true CDS_PLUGIN_UI5_LAZY_LOADING=true node --import tsx --test --test-concurrency=1 --test-force-exit \"test/*.test.ts\"",
+    "test:engine": "node --import tsx --test --test-concurrency=1 --test-force-exit \"test/engine/**/*.test.ts\"",
     "watch-admin": "cds watch --open admin-ui/index.html?sap-ui-xx-viewCache=false",
     "watch-shell": "cds watch --open \"admin-ui/test/flpSandbox.html?sap-ui-xx-viewCache=false&sap-ui-xx-componentPreload=off\"",
     "watch": "cds watch"
@@ -38,8 +39,35 @@
   "cds": {
     "requires": {
       "auth": "dummy",
+      "db": {
+        "kind": "sqlite",
+        "credentials": {
+          "url": "db.sqlite"
+        }
+      },
+      "[test]": {
+        "db": {
+          "kind": "sqlite",
+          "credentials": {
+            "url": ":memory:"
+          }
+        }
+      },
       "[production]": {
-        "auth": "xsuaa"
+        "auth": "xsuaa",
+        "db": {
+          "kind": "postgres"
+        }
+      },
+      "[container]": {
+        "auth": "dummy",
+        "db": {
+          "kind": "postgres"
+        },
+        "connectivity": false,
+        "destinations": false,
+        "html5-repo": false,
+        "application-logging": false
       },
       "[cf-poc]": {
         "auth": "dummy",

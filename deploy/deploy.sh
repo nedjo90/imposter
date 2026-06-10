@@ -47,26 +47,56 @@ deploy_imposter() {
   rm -rf "$S"
 }
 
+# Cache the big artifacts once under deploy/.cache.
+ensure_artifacts() {
+  mkdir -p "$DEPLOY/.cache"
+  [[ -f "$DEPLOY/.cache/imposter.jar" ]] || curl -sSL -o "$DEPLOY/.cache/imposter.jar" "$JAR_URL"
+  [[ -f "$DEPLOY/.cache/jre21.tar.gz" ]] || curl -sSL -o "$DEPLOY/.cache/jre21.tar.gz" "$JRE_URL"
+}
+
+# Stage the bundled JRE + jar INTO the control-plane droplet so it runs Imposter
+# in-process (embedded). .cfignore must NOT exclude .imposter-runtime/.
+stage_embedded_runtime() {
+  ensure_artifacts
+  echo "==> Staging embedded engine runtime into .imposter-runtime/ …"
+  rm -rf "$ROOT/.imposter-runtime"
+  mkdir -p "$ROOT/.imposter-runtime/jre"
+  cp "$DEPLOY/.cache/imposter.jar" "$ROOT/.imposter-runtime/imposter.jar"
+  tar xzf "$DEPLOY/.cache/jre21.tar.gz" -C "$ROOT/.imposter-runtime/jre" --strip-components=1
+}
+
 deploy_cap() {
   echo "==> Building the Fiori app (ui5 build)…"
   ( cd "$ROOT/app/admin" && npm run build )
-  echo "==> Pushing the CAP control-plane…"
+  stage_embedded_runtime    # ship the engine inside the control-plane (embedded)
+  echo "==> Pushing the CAP control-plane (embedded Imposter)…"
   cf push -f "$DEPLOY/controlplane/manifest.yml" --no-start
   cf set-env imposter-lab IMPOSTER_API_KEY "$API_KEY" >/dev/null
+  # CF keeps env vars that a manifest no longer lists. A previous (two-app) deploy
+  # may have set IMPOSTER_URL → it would override embedded mode. Force-remove it.
+  cf unset-env imposter-lab IMPOSTER_URL >/dev/null 2>&1 || true
   cf start imposter-lab
 }
 
+# Default is EMBEDDED: a single control-plane app that runs Imposter in-process.
+# `imposter` / `external` still deploy the legacy separate data-plane app.
 case "$WHAT" in
-  imposter) deploy_imposter ;;
-  cap)      deploy_cap ;;
-  all)      deploy_imposter; deploy_cap ;;
-  *) echo "usage: deploy.sh [all|imposter|cap]"; exit 1 ;;
+  imposter|external) deploy_imposter ;;
+  cap|all)           deploy_cap ;;
+  *) echo "usage: deploy.sh [all|cap|imposter]   (all=cap=embedded; imposter=legacy separate data-plane)"; exit 1 ;;
 esac
 
 echo
-echo "==> Smoke test"
+echo "==> Smoke test (resilient — the embedded JVM takes a few seconds to boot)"
 CP="https://imposter-lab.$REGION_DOMAIN"
-curl -fsS "$CP/healthz" && echo
-curl -fsS -o /dev/null -w "  REST  /m/petstore/pets -> %{http_code}\n" "$CP/m/petstore/pets"
-curl -fsS -o /dev/null -w "  OData /admin/Projects  -> %{http_code}\n" "$CP/admin/Projects?\$top=1"
+curl -fsS "$CP/healthz" && echo || true   # -> {"embedded":true,"dataPlane":"http://127.0.0.1:8082"}
+# poll the embedded engine through the proxy until it answers (or give up gracefully)
+for i in $(seq 1 20); do
+  code=$(curl -s -o /dev/null -w '%{http_code}' "$CP/m/__system/health" || echo 000)
+  [ "$code" = "200" ] && break
+  sleep 3
+done
+echo "  Engine  /m/__system/health -> $code"
+curl -s -o /dev/null -w "  OData   /admin/Projects     -> %{http_code}\n" "$CP/admin/Projects?\$top=1" || true
 echo "  UI:   $CP/admin-ui/index.html"
+echo "  (deployed mocks appear under /m/<slug>/… after you Deploy a service in the UI)"

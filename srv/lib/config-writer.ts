@@ -9,12 +9,23 @@
  */
 
 import { mkdir, writeFile, rename, rm } from 'node:fs/promises';
-import { join, dirname } from 'node:path';
+import { join, dirname, resolve, sep } from 'node:path';
 import { toImposterYaml } from './imposter-yaml.js';
 import type { ImposterConfig, ResponseFile } from './types.js';
 import type { SoapConfig } from './wsdl-to-imposter.js';
 
 let tmpCounter = 0;
+
+/** Reject any path that resolves outside `base` (defence-in-depth against a
+ * traversal sequence in a slug or a generated file name reaching the FS sink). */
+function resolveWithin(base: string, ...segments: string[]): string {
+  const target = resolve(join(base, ...segments));
+  const root = resolve(base);
+  if (target !== root && !target.startsWith(root + sep)) {
+    throw new Error(`refusing to write outside config dir: ${join(...segments)}`);
+  }
+  return target;
+}
 
 /** Write a file atomically: write to a sibling temp file, then rename. */
 async function atomicWrite(filePath: string, content: string): Promise<void> {
@@ -39,11 +50,11 @@ export async function writeServiceConfig(
   rootDir: string,
   input: ServiceConfigInput,
 ): Promise<string> {
-  const dir = join(rootDir, input.slug);
+  const dir = resolveWithin(rootDir, input.slug);
   await mkdir(dir, { recursive: true });
-  await atomicWrite(join(dir, `${input.slug}-config.yaml`), toImposterYaml(input.config));
+  await atomicWrite(resolveWithin(dir, `${input.slug}-config.yaml`), toImposterYaml(input.config));
   for (const file of input.files) {
-    await atomicWrite(join(dir, file.path), file.content);
+    await atomicWrite(resolveWithin(dir, file.path), file.content);
   }
   return dir;
 }

@@ -61,6 +61,7 @@ export interface ImposterHandle {
 export interface StartOptions {
   apiKey?: string;
   readyPath?: string; // a path that returns < 500 once routes are live
+  env?: Record<string, string>; // extra env (e.g. IMPOSTER_CONFIG_SCAN_RECURSIVE)
 }
 
 export async function startImposter(
@@ -71,7 +72,7 @@ export async function startImposter(
   if (!rt) throw new Error('Imposter runtime not found (set IMPOSTER_JAVA / IMPOSTER_JAR)');
   const jar = isolatedJar(rt.jar);
   const port = await freePort();
-  const env: NodeJS.ProcessEnv = { ...process.env, IMPOSTER_LOG_LEVEL: 'WARN' };
+  const env: NodeJS.ProcessEnv = { ...process.env, IMPOSTER_LOG_LEVEL: 'WARN', ...opts.env };
   if (opts.apiKey) env.IMPOSTER_API_KEY = opts.apiKey;
 
   const child: ChildProcess = spawn(
