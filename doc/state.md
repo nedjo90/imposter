@@ -117,7 +117,7 @@ un `live` **honnête**. Tests : `test/odata-mount.test.ts`.
 
 | # | Sujet | Détail |
 |---|---|---|
-| 1 | ~~OPA~~ **réglé** | OPA/QUnit verts (29) via `pretest:opa` transpile. _Reste mineur_ : seed `orders-odata` sans CSN → warning au boot (`mountOdataServices`) ; nettoyer le seed ou re-importer l'EDMX. |
+| 1 | ~~OPA~~ **réglé** | OPA/QUnit verts (29) via `pretest:opa` transpile. Seed `orders-odata` (sans modèle) repassé en `draft` → plus de warning au boot. |
 | 2 | **Binding Postgres** | Créer la service-key + `cds bind` (local) ; bind du service `postgresql` à l'app (CF). Valider `cds deploy --profile production` sur le vrai Postgres. |
 | 3 | **Retrait du deploy legacy** | Supprimer `deploy/controlplane*`, `deploy/imposter`, le profil `[cf-poc]` et le chemin `DEPLOY_IN_MEMORY` une fois l'image Docker validée. |
 | 4 | **Slugs de services non uniques** | `serviceSlug` dérive du nom (non unique) → collision possible ; désambiguïsée au boot mais à corriger à la source (slug unique par service). |
